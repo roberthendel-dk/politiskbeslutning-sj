@@ -71,7 +71,7 @@ Er der valgt en kommune, står kun dens navn og udfaldet i midten, fordi stemmet
 De 11 partier og UP følger med. Under "Partier og lister" kan du tilføje lokallister og rette en farve. Partier og mandater under grafikken er slået fra og kan slås til under "Udseende". De vises altid, når cirklerne er for små til forkortelserne, fx ved mange medlemmer på en telefon.
 
 ## Navne
-Navne kommer kun med til læseren, når du sætter flueben ved "Vis navne for læseren". Ellers ligger de heller ikke i koden. Projektfilen indeholder dem altid.
+Før musen over et sæde for at se navn og parti, fx "Fornavn Efternavn (S)". Navne kommer kun med til læseren, når du sætter flueben ved "Vis navne for læseren", enten under "For læseren" eller dér, hvor du kopierer embed-koden. Den interaktive udgave viser navnet med det samme og også ved tryk på en telefon. I de andre udgaver viser browseren navnet efter et øjeblik, og kun med mus. Ellers ligger de heller ikke i koden. Projektfilen indeholder dem altid.
 
 ## Embed-koder
 | Type | Brug |

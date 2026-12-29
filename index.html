@@ -32,6 +32,7 @@ input[type=color]{width:34px!important;height:30px;padding:2px;margin:0!importan
 #pensel{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:12px}#pensel button{padding:6px 9px;font-size:12px;display:flex;gap:6px;align-items:center}.prik{width:11px;height:11px;border-radius:50%;flex:none;border:1px solid #00000033}
 #flade{position:relative}#paper{max-width:760px;margin:auto}#paper [data-id]{cursor:pointer;outline-offset:1px}#paper [data-id]:focus:not(:focus-visible){outline:none}
 #boks{position:absolute;z-index:5;width:250px;background:white;border:1px solid #dcd4c8;border-radius:9px;box-shadow:0 8px 24px #231f2033;padding:12px}#boks label{margin-bottom:9px}#boks .to button{padding:7px 8px;font-size:12px;justify-content:flex-start;gap:6px}#boks .hoved{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#boks .hoved button{padding:3px 9px}
+#svaev{position:absolute;z-index:4;background:#231f20;color:#fcf9f4;border-radius:7px;padding:8px 12px;font-size:13px;line-height:1.45;max-width:260px;width:max-content;pointer-events:none}
 #sp ul{list-style:none;padding:0;max-height:45vh;overflow:auto}#sp li label{font-weight:500;margin-bottom:8px}
 @media(max-width:730px){#boks{position:fixed;left:8px!important;right:8px;bottom:8px;top:auto!important;width:auto;max-height:60vh;overflow:auto}#hurtig{font-size:16px}#paper{margin:0 -4px}}
 </style>
@@ -80,16 +81,16 @@ S, SF = Imod
 <article><div id="msg" role="alert" hidden><span></span><button>OK</button></div>
 <nav><b>Grafik</b><span id="status" role="status"></span><div><button id="undo" title="Fortryd (Ctrl/⌘ + Z)">Fortryd</button><button id="redo" title="Gentag (Ctrl/⌘ + Skift + Z)">Gentag</button></div></nav>
 <div id="pensel" role="toolbar" aria-label="Vælg en stemme, og klik på medlemmerne"></div>
-<div id="flade"><div id="paper"></div><div id="boks" role="dialog" aria-label="Ret plads" hidden></div></div>
+<div id="flade"><div id="paper"></div><div id="svaev" hidden></div><div id="boks" role="dialog" aria-label="Ret plads" hidden></div></div>
 <footer><p id="tip"></p><div class="gem"><button id="mobilvis">Vis mobiludgave</button><button data-gem="svg">Gem SVG</button><button data-gem="png">Gem PNG</button><button data-gem="pdf">Gem PDF</button><button data-gem="html">Gem HTML</button><button data-gem="json">Gem projekt</button><button id="open">Åbn projekt</button><input id="file" type="file" accept=".json,application/json" hidden></div></footer></article></main>
 <p id="version"></p>
 <dialog id="mobil"><b>Sådan ser grafikken ud på en telefon</b><p>Telefonen er 375 pixel bred.</p><div id="mobilramme"></div><footer><button id="mobilluk">Luk</button></footer></dialog>
-<dialog id="modal"><b>Indsæt på en anden side</b><select id="format" aria-label="Type"><option>Tilpasser sig skærmen · anbefalet</option><option>Kun den viste grafik · ren SVG</option><option>Kun den viste grafik · iframe</option><option>Interaktiv · iframe med JavaScript</option></select><p id="info"></p><textarea id="code" readonly aria-label="Embed-kode"></textarea><footer><button id="close">Luk</button><button id="copy">Kopiér kode</button></footer></dialog>
+<dialog id="modal"><b>Indsæt på en anden side</b><select id="format" aria-label="Type"><option>Tilpasser sig skærmen · anbefalet</option><option>Kun den viste grafik · ren SVG</option><option>Kun den viste grafik · iframe</option><option>Interaktiv · iframe med JavaScript</option></select><label id="fmnavne" style="margin:14px 0 0"><input id="mnavne" type="checkbox"> Vis navne for læseren</label><p id="info"></p><textarea id="code" readonly aria-label="Embed-kode"></textarea><footer><button id="close">Luk</button><button id="copy">Kopiér kode</button></footer></dialog>
 <dialog id="sp"><b id="spt"></b><div id="spi"></div><footer><button id="spnej">Annullér</button><button id="spja"></button></footer></dialog>
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.5',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.6',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -229,9 +230,9 @@ if(vis==='begge'&&s.kuntal)kant='';let c=paa(fyld),r=kant?q.r*INDRE:q.r,ind='';
 if(valg==='symbol'){if(afst&&!s.kuntal)ind=symbol(st,x,yy,r*.92,c)}
 else{let o=valg==='nr'?''+nr.get(q.id):valg==='fork'?p?.fork||'':valg==='initialer'?(d.n||'').split(/\s+/).map(a=>a[0]).join(''):'';
 if(o){let zz=Math.min(r*.96,r*.96*(r*(kant?1.84:1.66))/width(o,r*.96,700));if(!smal||zz*320/w>=8)ind=txt(x,yy+zz*.355,o,zz,700,c,MIDT)}}
-if(p&&!(valg==='fork'&&ind))skjult=true;let info=laeser?' data-p="'+esc(p?.id||'ingen')+'"'+(afst&&!s.kuntal?' data-s="'+st+'"':'')+' data-l="'+esc([s.visnavne&&d.n?d.n+(p?' ('+p.fork+')':''):'Plads '+nr.get(q.id)+(p?' ('+p.fork+')':''),p?.navn,s.visnavne&&d.n?'Plads '+nr.get(q.id):'',q.id==='F'&&titel,afst&&!s.kuntal?STEMMER[st][3][0].toUpperCase()+STEMMER[st][3].slice(1):''].filter(Boolean).join('|'))+'"':'';
-if(edit){let dx=cx-x,dy=(s.form==='halvcirkel'?cy:cy+(g.top+g.bund)/2)-yy,l=Math.hypot(dx,dy)||1,a=q.r+9;info=' tabindex="0" role="button" aria-label="'+esc(beskriv(q.id,nr.get(q.id)))+'"';if(vis!=='pladser')ind+=txt(x+dx/l*a,yy+dy/l*a+3.4,''+nr.get(q.id),9.5,400,'#8f8a85',MIDT);if(valgt.has(q.id))ind+=cirkel(x,yy,q.r+2.5,'none',' stroke="'+ORANGE+'" stroke-width="4"')}
-ud+='<g data-id="'+q.id+'"'+info+'><title>'+esc(beskriv(q.id,nr.get(q.id),edit))+'</title>'+skive(x,yy,q.r,fyld,kant)+ind+'</g>'}
+if(p&&!(valg==='fork'&&ind))skjult=true;let vn=(s.visnavne||edit)&&d.n,info=(laeser?' data-p="'+esc(p?.id||'ingen')+'"'+(afst&&!s.kuntal?' data-s="'+st+'"':''):'')+(laeser||edit?' data-l="'+esc([(vn?d.n:'Plads '+nr.get(q.id))+(p?' ('+p.fork+')':''),p?.navn,vn?'Plads '+nr.get(q.id):'',q.id==='F'&&titel,(edit?st!=='ukendt':afst)&&!s.kuntal?STEMMER[st][3][0].toUpperCase()+STEMMER[st][3].slice(1):''].filter(Boolean).join('|'))+'"':'');
+if(edit){let dx=cx-x,dy=(s.form==='halvcirkel'?cy:cy+(g.top+g.bund)/2)-yy,l=Math.hypot(dx,dy)||1,a=q.r+9;info+=' tabindex="0" role="button" aria-label="'+esc(beskriv(q.id,nr.get(q.id)))+'"';if(vis!=='pladser')ind+=txt(x+dx/l*a,yy+dy/l*a+3.4,''+nr.get(q.id),9.5,400,'#8f8a85',MIDT);if(valgt.has(q.id))ind+=cirkel(x,yy,q.r+2.5,'none',' stroke="'+ORANGE+'" stroke-width="4"')}
+ud+='<g data-id="'+q.id+'"'+info+'>'+(edit?'':'<title>'+esc(beskriv(q.id,nr.get(q.id)))+'</title>')+skive(x,yy,q.r,fyld,kant)+ind+'</g>'}
 /* Midten */
 if(ml)ud+=billede(cx-ml.w/2,cy+ml.y,ml);for(let l of midte)ud+=txt(cx,cy+l.y,l.t,l.z,l.b,l.f,MIDT);
 y=cy+g.bund+(smal?30:36);let visP=s.partiforklar||skjult;
@@ -420,12 +421,17 @@ $('boks').addEventListener('input',e=>{let t=e.target;if('n' in t.dataset)(s.pla
 $('boks').onclick=e=>{let b=e.target.closest('button');if(!b)return;if('luk' in b.dataset){let i=[...valgt].at(-1);ryd();show();$('paper').querySelector('[data-id="'+i+'"]')?.focus();return}
 for(let i of valgt)(s.pladser[i]??={}).s=b.dataset.st==='ukendt'?'':b.dataset.st;tilStemmer();$('boks').querySelectorAll('[data-st]').forEach(q=>q.setAttribute('aria-pressed',q===b));færdig()};
 
+/* Navn og parti med det samme, når musen er over et sæde. På touch åbner et tryk boksen i stedet */
+$('paper').onpointerover=e=>{let g=e.target.closest('[data-id]'),b=$('svaev');if(!g||e.pointerType!=='mouse'||!$('boks').hidden){b.hidden=true;return}
+b.replaceChildren(...g.dataset.l.split('|').map((l,i)=>{let d=document.createElement(i?'div':'b');d.textContent=l;return d}));b.hidden=false;let r=g.getBoundingClientRect(),f=$('flade').getBoundingClientRect(),y=r.top-f.top-b.offsetHeight-8;b.style.left=clamp(r.left-f.left+r.width/2-b.offsetWidth/2,0,Math.max(0,f.width-b.offsetWidth))+'px';b.style.top=(r.top-b.offsetHeight-8<0?r.bottom-f.top+8:y)+'px'};
+$('paper').onpointerleave=()=>$('svaev').hidden=true;
+
 /* ---------- Visning, fortryd og gentag ---------- */
 $('vis').innerHTML=Object.entries(VISNINGER).map(([k,n])=>'<button data-v="'+k+'">'+n+'</button>').join('');
 $('laeser').innerHTML=Object.entries(VISNINGER).map(([k,n])=>'<label style="font-weight:500;margin-bottom:8px"><input type="checkbox" data-l="'+k+'"> '+n+'</label>').join('');
 $('tal').innerHTML=Object.keys(STEMMER).filter(k=>k!=='ukendt').map(k=>'<label>'+STEMMER[k][0]+'<input data-t="'+k+'" type="number" min="0" max="60" inputmode="numeric"></label>').join('');
 function besked(t){$('msg').hidden=!t;$('msg').firstChild.textContent=t||'';if(t)$('msg').scrollIntoView({block:'nearest'})}$('msg').lastChild.onclick=()=>besked();
-function show(){let fok=document.activeElement?.closest?.('#paper [data-id]')?.dataset.id;$('paper').innerHTML=tegnAlt(innerWidth<=730?'smal':form(),true).t;if(fok)$('paper').querySelector('[data-id="'+fok+'"]')?.focus({preventScroll:true});
+function show(){$('svaev').hidden=true;let fok=document.activeElement?.closest?.('#paper [data-id]')?.dataset.id;$('paper').innerHTML=tegnAlt(innerWidth<=730?'smal':form(),true).t;if(fok)$('paper').querySelector('[data-id="'+fok+'"]')?.focus({preventScroll:true});
 let t=taelStemmer(),P=taelPartier(),m=P.reduce((a,[,n])=>a+n,0),sum=Object.keys(t).reduce((a,k)=>a+(k==='ukendt'?0:t[k]),0),st=[m+' af '+s.antal+' har parti'];
 if(s.kuntal)st.push(sum===s.antal?'Stemmetallene passer med '+s.antal+' medlemmer':'Stemmetallene giver '+sum+', men der er '+s.antal+' medlemmer');else if(sum)st.push(t.ukendt?t.ukendt+(t.ukendt===1?' stemme mangler':' stemmer mangler'):'Alle stemmer er registreret');$('status').textContent=st.join(' · ');
 for(let[sel,v]of[['v',s.visning],['r',s.retning],['pen',pensel]])document.querySelectorAll('[data-'+sel+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[sel]===v));$('flere').setAttribute('aria-pressed',flere);
@@ -467,7 +473,8 @@ const læserVisninger=()=>[s.visning,...s.laeser.filter(v=>v!==s.visning)];
 function interaktiv(){let gl=s.visning,V=læserVisninger(),ud;try{ud=V.map((v,i)=>{s.visning=v;let t=beggeFormer(true);if(i&&s.logo)t=t.replaceAll('href="'+s.logo.data+'"','href=""');return'<div class="v"'+(i?' hidden':'')+'>'+t+'</div>'}).join('')}finally{s.visning=gl}
 return side('<style>body{font:14px '+FONT+';color:'+SORT+';container-type:inline-size;position:relative}nav{display:flex;gap:4px;padding:8px 8px 0;height:46px;box-sizing:border-box}nav button{flex:1;font:600 13px '+FONT+';border:1px solid #dcd4c8;border-radius:7px;background:#fff;color:inherit;padding:0 2px;cursor:pointer}nav button[aria-pressed=true]{background:'+SORT+';color:#fff}#b{position:absolute;z-index:2;background:'+SORT+';color:#fff;border-radius:7px;padding:8px 12px;line-height:1.45;max-width:240px;pointer-events:none;width:max-content}[hidden]{display:none!important}[data-id],[data-f]{cursor:pointer;transition:opacity .15s}:focus-visible{outline:3px solid '+ORANGE+';outline-offset:2px}'+SKIFT+'</style>'+(V.length>1?'<nav aria-label="Visning">'+V.map((v,i)=>'<button aria-pressed="'+!i+'">'+VISNINGER[v]+'</button>').join('')+'</nav>':'')+ud+'<div id="b" role="status" hidden></div><script>('+hosLæseren+')()<\/script>')}
 function mål(fo){let gl=s.visning;try{return Math.max(...læserVisninger().map(v=>{s.visning=v;let g=tegnAlt(fo);return g.h/g.w}))}finally{s.visning=gl}}
-function prepare(){let i=$('format').selectedIndex,g=tegnAlt(),ti=esc(s.title||'Politisk afstemning'),nav=læserVisninger().length>1?46:0,høj=fo=>'height:calc('+(mål(fo)*100).toFixed(2)+'cqw + '+nav+'px)';
+$('mnavne').onchange=e=>{s.visnavne=e.target.checked;sync();commit();prepare()};
+function prepare(){$('fmnavne').hidden=!Object.values(s.pladser).some(q=>q.n);$('mnavne').checked=s.visnavne;let i=$('format').selectedIndex,g=tegnAlt(),ti=esc(s.title||'Politisk afstemning'),nav=læserVisninger().length>1?46:0,høj=fo=>'height:calc('+(mål(fo)*100).toFixed(2)+'cqw + '+nav+'px)';
 $('code').value=i===0?skærm():i===1?g.t:i===2?'<iframe title="'+ti+'" sandbox="" style="border:0;width:100%;display:block;aspect-ratio:'+g.w+'/'+g.h+'" srcdoc="'+esc(side(g.t))+'"></iframe>':'<div style="width:100%;container-type:inline-size"><style>@container (max-width:599px){.'+s.id+'{'+høj('smal')+'!important}}</style><iframe class="'+s.id+'" title="'+ti+'" sandbox="allow-scripts" style="border:0;width:100%;display:block;'+høj('bred')+'" srcdoc="'+esc(interaktiv())+'"></iframe></div>';
 $('info').textContent=['Uden script. Indsæt i et HTML-felt, der tillader SVG. På telefoner skifter den selv til den smalle udgave.','Uden script og <style>. Skaleres til pladsen, så teksten bliver lille på telefoner.','Kræver tilladelse til iframe og srcdoc. Ingen scripts. Skaleres til pladsen, så teksten bliver lille på telefoner.','Læseren kan trykke på medlemmer og farveforklaring og skifte visning. Kræver tilladelse til iframe, srcdoc og scripts. Vælg visningerne under "For læseren".'][i]+' · '+Math.ceil(new Blob([$('code').value]).size/1024)+' kB';
 $('copy').textContent='Kopiér kode';$('code').select()}

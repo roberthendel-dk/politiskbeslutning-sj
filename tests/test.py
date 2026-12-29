@@ -65,6 +65,8 @@ with sync_playwright() as p:
     g.click('[data-pen=imod]'); g.click('[data-id=V5]'); g.click('[data-id=V6]'); assert antal('s','imod')==2; g.click('[data-pen=imod]')
     g.click('#flere'); g.click('[data-id=V8]'); g.click('[data-id=V9]'); assert J("valgt.size")==2; g.click('#flere')
     g.focus('[data-id=F]'); g.keyboard.press('Enter'); assert g.is_visible('#boks'); g.keyboard.press('Escape')
+    g.hover('[data-id=H1]'); assert g.inner_text('#svaev').split('\n')==[NAVN+' (V)','Venstre','Plads 2','Stemte for'] or g.inner_text('#svaev').split('\n')[0]==NAVN+' (S)',g.inner_text('#svaev'); g.screenshot(path=O+'svaev.png'); assert '<title>' not in g.inner_html('#paper')
+    g.click('#export'); assert not g.is_checked('#mnavne') and NAVN not in g.input_value('#code'); g.check('#mnavne'); assert '<title>'+NAVN+' (' in g.input_value('#code'); g.uncheck('#mnavne'); g.click('#close'); g.mouse.move(5,5); assert g.is_hidden('#svaev')
     g.click('[data-rest=for]'); assert J("taelStemmer().ukendt")==0 and antal('s','imod')==2
     # antal
     g.click('#eks'); g.click('#minus'); assert g.is_visible('#sp') and 'M' in g.inner_text('#spi'); g.click('#spnej'); assert J("s.antal")==31 and g.input_value('#antal')=='31'
