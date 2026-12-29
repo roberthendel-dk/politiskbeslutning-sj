@@ -1,0 +1,134 @@
+"""Browsertest af Politiske afstemninger. Kræver Python-pakken playwright og Chrome. Kør: python3 tests/test.py [mappe til billeder]"""
+from playwright.sync_api import sync_playwright
+import base64, json, os, pathlib, re, struct, sys, tempfile, zlib
+APP=(pathlib.Path(__file__).parent.parent/'index.html').as_uri()
+O=(sys.argv[1] if len(sys.argv)>1 else tempfile.mkdtemp())+'/'; os.makedirs(O,exist_ok=True)
+SVGLOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 96"><path d="M4 4H76V52C76 74 58 86 40 92C22 86 4 74 4 52Z" fill="#c9c2b6"/></svg>'
+def png(w,h):
+    c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
+    return b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+c(b'IDAT',zlib.compress(b''.join(b'\0'+b'\x50\x60\x70\xff'*w for _ in range(h))))+c(b'IEND',b'')
+NAVN='Testperson Zebrasen'
+with sync_playwright() as p:
+    b=p.chromium.launch(channel='chrome'); c=b.new_context(viewport={'width':1300,'height':1000}); g=c.new_page(); err=[]; net=[]
+    def lyt(q):
+        q.on('pageerror',lambda e:err.append(str(e))); q.on('console',lambda m:m.type=='error' and err.append(m.text)); q.on('request',lambda r:r.url.startswith('http') and net.append(r.url))
+    lyt(g); g.goto(APP); J=g.evaluate; g.screenshot(path=O+'tom.png')
+    def ny(): J("()=>{s=init();ryd();hist=[];pos=-1;sync();commit()}")
+    def fyld(t,klik=True):
+        g.fill('#hurtig',t)
+        if klik: g.click('#anvend')
+    fejl=lambda t,som='fork':[f"{x['l']}: {x['t']}" for x in J("([t,s])=>forstå(t,s).fejl",[t,som])]
+    antal=lambda k,v:J("([k,v])=>Object.values(s.pladser).filter(q=>k==='p'?parti(q.p)?.fork===v:q[k]===v).length",[k,v])
+    # partier
+    assert J("s.partier.map(p=>p.bogstav+p.fork+p.farve).join()")=='AS#F04D46,BRV#D2307E,CK#00583C,FSF#C52E26,ILA#002945,MM#842990,ODF#005CA9,VV#01438E,ÆDD#003D7F,ØEL#D0004D,ÅALT#00FF00,UP#808080'
+    # nummerering
+    vej="r=>{s.retning=r;let m=new Map([...numre()].map(([a,b])=>[b,a]));return[1,2,16,17,31].map(x=>m.get(x)).join()}"
+    assert J(vej,'med')=='F,H1,H15,V15,V1' and J(vej,'mod')=='F,V1,V15,H15,H1'; J("s.retning='med'")
+    # geometri: alle antal, former, med og uden formand, bred og smal
+    assert J("""()=>{let bad=[],n=0;for(let form of Object.keys(KURVE))for(let f of[true,false])for(let smal of[true,false])for(let a=3;a<=60;a++)for(let e of'HV'){Object.assign(s,{form,formand:f,antal:a,ekstra:e});n++;let W=smal?424:590,P=placer(W,smal).p;
+    if(new Set(P.map(q=>q.id)).size!==a)bad.push('antal '+form+a);for(let i=0;i<a;i++){if(Math.abs(P[i].x)+P[i].r>W/2+.01)bad.push('kant '+form+a);for(let j=0;j<i;j++)if(Math.hypot(P[i].x-P[j].x,P[i].y-P[j].y)<P[i].r+P[j].r+.5)bad.push('overlap '+form+a)}
+    for(let r of['med','mod']){s.retning=r;if([...numre().values()].sort((x,y)=>x-y).some((x,i)=>x!==i+1))bad.push('nr '+a)}}return[n,bad]}""")==[1856,[]]
+    # hurtig udfyldning
+    ny(); fyld('2-9 = S'); assert antal('p','S')==8
+    ny(); fyld('2 – 9, 12,16 = socialdemokratiet'); assert antal('p','S')==10
+    g.click('#undo'); assert antal('p','S')==0
+    J("s.retning='mod';sync()"); fyld('2-9=s'); J("s.retning='med';sync()"); assert J("[...numre()].filter(([i])=>pl(i).p).map(x=>x[1]).join()")=='24,25,26,27,28,29,30,31'
+    ny(); T='1 = K\n2-9 = S\n32 = V\n9-2 = S\n5 = V\n6 = XY\n7 = F\n8\nUP = For\n10 = Et Navn'; F=fejl(T); print('\n'.join(F))
+    assert len(F)==8 and F[0]=='3: Plads 32 findes ikke.' and '9-2' in F[1] and 'Plads 5 har allerede fået S i linje 2' in F[2] and 'listebogstavet for SF' in F[4] and 'Løsgængere' in F[6]
+    fyld(T,False); assert g.is_disabled('#anvend') and J("Object.keys(s.pladser).length")==0; g.screenshot(path=O+'fejl.png')
+    assert J("forstå('1 = A\\n2 = C\\n3 = Ø','bogstav').P.size")==3 and 'forkortelse' in fejl('1 = SF','bogstav')[0] and fejl('1 = SF') ==[]
+    assert 'allerede' in fejl('1-5 = For\n5 = Imod')[0] and 'allerede' in fejl('S = For\nS = Imod')[0] and fejl('1 = S\n1 = S')==[]
+    ny(); fyld('1-5 = S\n6 = UP\nS = Imod\nPlads 5 = For\n6 = For\n4 = Fraværende'); assert (antal('s','imod'),antal('s','for'),antal('s','fravaer'))==(3,2,1)
+    fyld('S = For'); assert antal('s','fravaer')==1 and antal('s','imod')==0
+    ny(); fyld(f'Plads\tNavn\tParti\n1\t{NAVN}\tK\n2\tAnden Person\tRV\n'); assert J("pl('F').n")==NAVN and antal('p','RV')==1
+    fyld('2\tTredje Person'); assert J("pl('H1').n+parti(pl('H1').p).fork")=='Tredje PersonRV'
+    fyld('3 = Fjerde Person (sf)\n4\tS'); assert J("pl('H2').n")=='Fjerde Person' and antal('p','SF')==1 and antal('p','S')==1
+    assert 'står allerede' in fejl('5 = Ens Navn (S)\n6 = Ens Navn (S)')[0]
+    # eksemplet
+    g.click('#eks'); P=J("Object.fromEntries(taelPartier().map(([p,n])=>[p.fork,n]))"); assert P=={'S':8,'V':5,'K':4,'SF':3,'LA':3,'DF':2,'DD':2,'RV':1,'M':1,'EL':1,'UP':1}
+    t=J("taelStemmer()"); assert (t['for'],t['imod'],t['undlod'],t['fravaer'],t['ukendt'])==(17,12,1,1,0) and 'Forslaget er vedtaget' in g.inner_text('#paper') and '17-12' in g.inner_text('#paper')
+    g.screenshot(path=O+'eksempel.png')
+    for v in ['afstemning','partier','begge','pladser']:
+        g.click(f'button[data-v={v}]'); assert J("taelStemmer().for")==17
+    # partiforklaring: skjult, men frem når forkortelsen ikke kan stå i cirklen
+    har="fo=>/data-f=\"std-/.test(tegnAlt(fo).t)"
+    g.click('button[data-v=partier]'); assert not J(har,'bred') and not J(har,'smal'); J("s.antal=55"); assert J(har,'smal') and not J(har,'bred'); J("s.antal=31;s.partiforklar=true"); assert J(har,'bred'); J("s.partiforklar=false;sync()")
+    # udfald
+    U="([f,i,u,x])=>udfald({for:f,imod:i,undlod:u,fravaer:0,inhabil:0,deltogikke:0,ukendt:x})"
+    assert [J(U,x) for x in ([10,10,0,0],[16,14,0,1],[15,14,0,2],[31,0,0,0],[30,0,1,0],[5,9,0,0])]==['Stemmelighed','Forslaget er vedtaget','Afstemningen er ikke færdigregistreret','Enstemmigt vedtaget','Forslaget er vedtaget','Forslaget er forkastet']
+    g.select_option('[data-s=resultat]','forkastet'); assert 'Passer ikke' in g.inner_text('#resnote'); g.select_option('[data-s=resultat]','auto')
+    # klik, markering og pensel
+    ny(); g.click('[data-id=H1]'); g.select_option('#boks [data-pa]',label='S – Socialdemokratiet'); g.fill('#boks [data-n]',NAVN); g.click('#boks [data-st=for]'); assert J("[pl('H1').n,parti(pl('H1').p).fork,pl('H1').s]")==[NAVN,'S','for']
+    g.screenshot(path=O+'boks.png'); g.click('#boks [data-luk]')
+    g.click('[data-id=H3]'); g.click('[data-id=H7]',modifiers=['Shift']); assert J("valgt.size")==5; g.click('[data-id=V2]',modifiers=['Control']); assert '6 pladser' in g.inner_text('#boks'); g.select_option('#boks [data-pa]',label='V – Venstre'); assert antal('p','V')==6
+    assert '#f58b1b" stroke-width="4"' in g.inner_html('#paper') and '#f58b1b" stroke-width="4"' not in J("tegnAlt().t"); g.keyboard.press('Escape'); assert J("valgt.size")==0
+    g.click('[data-pen=imod]'); g.click('[data-id=V5]'); g.click('[data-id=V6]'); assert antal('s','imod')==2; g.click('[data-pen=imod]')
+    g.click('#flere'); g.click('[data-id=V8]'); g.click('[data-id=V9]'); assert J("valgt.size")==2; g.click('#flere')
+    g.focus('[data-id=F]'); g.keyboard.press('Enter'); assert g.is_visible('#boks'); g.keyboard.press('Escape')
+    g.click('[data-rest=for]'); assert J("taelStemmer().ukendt")==0 and antal('s','imod')==2
+    # antal
+    g.click('#eks'); g.click('#minus'); assert g.is_visible('#sp') and 'M' in g.inner_text('#spi'); g.click('#spnej'); assert J("s.antal")==31 and g.input_value('#antal')=='31'
+    g.fill('#antal','29'); g.keyboard.press('Enter'); g.wait_for_timeout(100); g.screenshot(path=O+'antal.png'); k=g.locator('#spi input:checked'); k.first.uncheck(); assert g.is_disabled('#spja'); g.check('#spi input[value=H2]'); g.click('#spja'); g.wait_for_timeout(250)
+    assert J("s.antal")==29 and J("Object.keys(s.pladser).length")==29 and antal('p','S')==7; g.click('#undo'); assert J("s.antal")==31 and antal('p','S')==8
+    J("opstil({formand:false})"); assert J("Object.keys(s.pladser).length")==31; g.click('#plus'); g.wait_for_timeout(250); assert J("s.antal")==32
+    # kun stemmetal
+    g.click('#eks'); g.check('[data-s=kuntal]'); 
+    for k,v in {'for':17,'imod':12,'undlod':1,'fravaer':1}.items(): g.fill(f'[data-t={k}]',str(v))
+    x=J("tegnAlt().t"); assert len(re.findall(r'<g data-id="[^"]+"><title>[^<]*</title><circle [^>]*fill="#8495AB"',x))==31 and 'Referatet oplyser ikke' in x and '17-12' in x and 'stemte for' not in ''.join(re.findall('<title>.*?</title>',x))
+    assert 'passer' in g.inner_text('#status'); g.fill('[data-t=for]','18'); assert 'giver 32' in g.inner_text('#status'); g.screenshot(path=O+'kuntal.png')
+    # egne lister
+    g.click('#eks'); g.click('summary:has-text("Partier og lister")'); g.fill('#pnavn','Opdigtet Borgerliste'); g.fill('#pfork','s'); g.click('#pny'); assert 'bruges allerede' in g.inner_text('#pfejl'); g.fill('#pfork','obl'); g.click('#pny'); fyld('31 = OBL'); assert antal('p','OBL')==1 and antal('p','UP')==0
+    # forsamling og gamle projekter
+    klikket=set()
+    def gem(e,n):
+        if e in klikket: open(O+n,'wb').write(base64.b64decode(J("async e=>(await b64(await GEM[e]())).split(',')[1]",e))) # Chrome stopper efter ti downloads
+        else:
+            with g.expect_download() as d: g.click(f'[data-gem={e}]')
+            d.value.save_as(O+n); klikket.add(e)
+        return open(O+n,'rb').read()
+    J("pl('F').n='"+NAVN+"';commit()"); gem('json','gammel.json'); foer=J("tegnAlt().t")
+    g.click('#forsgem'); g.fill('#fnavn','Testby Byråd'); g.click('#spja'); g.wait_for_timeout(250); ny(); g.select_option('#fors','Testby Byråd'); assert antal('p','OBL')==1 and J("pl('F').n")==NAVN and J("taelStemmer().ukendt")==31
+    J("s.partier[0].farve='#123456';pl('H1').p='std-uden-for-partierne'"); g.click('#forsgem'); g.click('#spja'); g.wait_for_timeout(250)
+    g.set_input_files('#file',O+'gammel.json'); g.wait_for_timeout(200); assert J("tegnAlt().t")==foer; g.reload(); assert J("tegnAlt().t")==foer
+    # kommune og logo
+    open(O+'logo.svg','w').write(SVGLOGO); open(O+'logo.png','wb').write(png(900,300)); open(O+'skidt.png','w').write('nej')
+    g.select_option('#kommune','Næstved'); assert 'Næstved Kommune' in g.inner_text('#paper') and '<image' not in J("tegnAlt().t") and 'ingen logofil' in g.inner_text('#lognote')
+    g.set_input_files('#logfil',O+'skidt.png'); g.wait_for_timeout(200); assert 'kan ikke bruges' in g.inner_text('#msg')
+    g.set_input_files('#logfil',O+'logo.svg'); g.wait_for_timeout(300); assert '<image' in J("tegnAlt().t")
+    g.uncheck('[data-s=vislogo]'); assert '<image' not in J("tegnAlt().t+skærm()+interaktiv()") and 'Næstved Kommune' in J("tegnAlt().t"); g.check('[data-s=vislogo]'); g.uncheck('[data-s=visnavn]'); assert 'Næstved Kommune</text>' not in J("tegnAlt().t") and '<image' in J("tegnAlt().t"); g.check('[data-s=visnavn]')
+    g.select_option('#kommune','Faxe'); assert '<image' not in J("tegnAlt().t"); g.set_input_files('#logfil',O+'logo.png'); g.wait_for_timeout(300); d=J("[s.logo.w/s.logo.h,s.logo.data.length]"); assert d[0]==3 and d[1]<160000
+    g.select_option('#kommune','Næstved'); assert J("s.logo.w/s.logo.h")==80/96
+    # navne kun med når de er valgt
+    alt="[tegnAlt().t,tegnAlt('smal').t,skærm(),interaktiv()].join('')"; assert NAVN not in J(alt)
+    for e in ['svg','html','pdf']: assert NAVN.encode() not in gem(e,'uden.'+e)
+    J("s.visnavne=true"); assert J(alt).count(NAVN)>=4; J("s.visnavne=false;s.laeser=Object.keys(VISNINGER);sync();commit()")
+    # eksport
+    for v in ['afstemning','begge']:
+        g.click(f'button[data-v={v}]')
+        for e in ['svg','png','pdf','html','json']: gem(e,v+'.'+e)
+    assert open(O+'begge.pdf','rb').read().count(b'/Subtype/Image')==2 and g.is_hidden('#msg')
+    # de fire embed-koder
+    g.click('#export'); K=[]
+    for i in range(4): g.select_option('#format',index=i); K.append(g.input_value('#code'))
+    print('kB',[len(k.encode())//1024 for k in K]); g.screenshot(path=O+'modal.png'); g.click('#close')
+    assert all('<script' not in k for k in K[:3]); h=c.new_page(); lyt(h)
+    for w in (320,375,760):
+        h.set_viewport_size({'width':w,'height':1100})
+        for i,k in enumerate(K):
+            open(O+f'embed{i}.html','w').write('<!doctype html><meta charset="utf-8"><body style="margin:0">'+k); h.goto(pathlib.Path(O).resolve().as_uri()+f'/embed{i}.html'); h.wait_for_timeout(150); assert h.evaluate('document.documentElement.scrollWidth')<=w; h.screenshot(path=O+f'embed{i}-{w}.png')
+        fr=h.frames[1]; assert fr.evaluate("[document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight<=innerHeight+1]")==[True,True],(w,fr.evaluate("[document.documentElement.scrollHeight,innerHeight]"))
+        kl='.v:not([hidden]) .pa-'+('smal' if w<600 else 'bred')
+        fr.click(kl+' [data-id=H4]'); assert fr.inner_text('#b').split('\n')==['Plads 5 (S)','Socialdemokratiet','Stemte for']; h.screenshot(path=O+f'laeser-{w}.png')
+        fr.click(kl+' [data-f=imod]'); assert fr.evaluate("k=>[...document.querySelectorAll(k+' [data-id]')].filter(e=>e.style.opacity==='1').length",kl)==12
+        fr.click('nav button:has-text("Pladser")'); assert fr.locator(kl+' [data-id]').count()==31 and fr.locator('.v:not([hidden])').count()==1
+        fr.focus(kl+' [data-id=F]'); assert fr.is_visible('#b')
+    # ingen beskåret eller overlappende tekst i cirklerne og midten
+    assert J("""()=>{let bad=[],d=document.createElement('div');document.body.append(d);for(let fo of['smal','bred'])for(let form of Object.keys(KURVE))for(let a of[3,5,7,8,15,21,30,31,41,55,60])for(let v of Object.keys(VISNINGER)){let S=structuredClone(s);s.antal=a;s.form=form;s.visning=v;s.pladser=Object.fromEntries(pladsliste().map((i,j)=>[i,{p:s.partier[j%s.partier.length].id,s:j%2?'for':'imod'}]));s.title='Speciallægepraksisplanlægningsstabiliseringsperiode i byrådet igen';d.style.width=FORM[fo].w+'px';d.innerHTML=tegnAlt(fo).t;let w=FORM[fo].w,H=+d.firstChild.getAttribute('viewBox').split(' ')[3];
+    for(let e of d.querySelectorAll('text')){let b=e.getBBox();if(b.x<8||b.x+b.width>w-8||b.y+b.height>H)bad.push([fo,form,a,v,e.textContent])}
+    for(let e of d.querySelectorAll('[data-id]')){let t=e.querySelector('text');if(!t)continue;let r=+[...e.querySelectorAll('circle')].at(-1).getAttribute('r');if(Math.hypot(t.getBBox().width/2,+t.getAttribute('font-size')*.36)>r+.6)bad.push([fo,form,a,v,'cirkel',t.textContent])}
+    let m=[...d.querySelectorAll('svg>text')].filter(e=>/medlemmer|-|Kommune$/.test(e.textContent)&&!/Kilde|Grafik/.test(e.textContent)).map(e=>e.getBBox());for(let e of d.querySelectorAll('[data-id]'))for(let q of m){let c=e.querySelector('circle').getBBox(),dx=Math.max(q.x-(c.x+c.width/2),0,c.x+c.width/2-q.x-q.width),dy=Math.max(q.y-(c.y+c.height/2),0,c.y+c.height/2-q.y-q.height);if(q.y>c.y-400&&Math.hypot(dx,dy)<c.width/2&&q.width<330)bad.push([fo,form,a,v,'midt'])}s=S}d.remove();return[...new Set(bad.map(String))].slice(0,12)}""")==[], 'tekst'
+    # opdigtet eller ødelagt projektfil afvises
+    open(O+'skidt.json','w').write('{"format":"politisk-afstemning-projekt","data":{"v":1}}'); g.set_input_files('#file',O+'skidt.json'); g.wait_for_timeout(100); assert 'kan ikke læses' in g.inner_text('#msg')
+    assert J("tjek({...s,logo:{w:1,h:1,data:'data:image/svg+xml;base64,AA\"onload=x'}}).logo")is None
+    m=c.new_page(); lyt(m); m.set_viewport_size({'width':375,'height':800}); m.goto(APP); m.click('#eks'); assert m.evaluate('document.documentElement.scrollWidth')<=375; m.locator('[data-id=H4]').click(); m.screenshot(path=O+'mobilapp.png'); m.click('#boks [data-luk]'); m.screenshot(path=O+'mobilapp-hel.png',full_page=True)
+    assert not err,err; assert not net,net; b.close(); print('Alle test bestået. Filer:',O)
