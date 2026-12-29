@@ -142,20 +142,29 @@ with sync_playwright() as p:
         for e in ['svg','png','pdf','html','json']: gem(e,v+'.'+e)
     assert open(O+'begge.pdf','rb').read().count(b'/Subtype/Image')==2 and g.is_hidden('#msg')
     # de fire embed-koder
-    g.click('#export'); assert g.input_value('#format')=='2' and g.input_value('#code').startswith('<iframe') and 'sandbox=""' in g.input_value('#code'); K=[]
-    for i in range(4): g.select_option('#format',str(i)); K.append(g.input_value('#code'))
+    g.click('#export'); assert g.input_value('#format')=='2' and g.input_value('#code').startswith('<div style="position:relative') and '<style' not in g.input_value('#code').split('srcdoc')[0] and 'sandbox=""' in g.input_value('#code'); K=[]
+    for i in (0,1,2,4,3): g.select_option('#format',str(i)); K.append(g.input_value('#code'))
     print('kB',[len(k.encode())//1024 for k in K]); g.screenshot(path=O+'modal.png'); g.click('#close')
-    assert all('<script' not in k for k in K[:3]); h=c.new_page(); lyt(h)
+    assert all('script' not in k for k in K[:4]); h=c.new_page(); lyt(h)
     for w in (320,375,760):
         h.set_viewport_size({'width':w,'height':1100})
         for i,k in enumerate(K):
             open(O+f'embed{i}.html','w').write('<!doctype html><meta charset="utf-8"><body style="margin:0">'+k); h.goto(pathlib.Path(O).resolve().as_uri()+f'/embed{i}.html'); h.wait_for_timeout(150); assert h.evaluate('document.documentElement.scrollWidth')<=w; h.screenshot(path=O+f'embed{i}-{w}.png')
+        h.goto(pathlib.Path(O).resolve().as_uri()+'/embed2.html'); h.wait_for_timeout(150); f2=h.frames[1]; m=f2.evaluate("()=>{let v=[...document.querySelectorAll('svg')].filter(e=>e.getBoundingClientRect().height);return[v.length,v[0].getAttribute('class'),v[0].getBoundingClientRect().height,innerHeight,document.documentElement.scrollHeight,document.documentElement.scrollWidth,innerWidth]}"); assert m[0]==1 and m[1]==('pa-smal' if w<600 else 'pa-bred') and abs(m[2]-m[3])<2 and m[4]<=m[3]+1 and m[5]<=m[6],(w,m)
+        h.goto(pathlib.Path(O).resolve().as_uri()+'/embed4.html'); h.wait_for_timeout(150)
         fr=h.frames[1]; assert fr.evaluate("[document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight<=innerHeight+1]")==[True,True],(w,fr.evaluate("[document.documentElement.scrollHeight,innerHeight]"))
         kl='.v:not([hidden]) .pa-'+('smal' if w<600 else 'bred')
         fr.click(kl+' [data-id=H4]'); assert fr.inner_text('#b').split('\n')==['Socialdemokratiet (S)','Stemte for']; h.screenshot(path=O+f'laeser-{w}.png')
         fr.click(kl+' [data-f=imod]'); assert fr.evaluate("k=>[...document.querySelectorAll(k+' [data-id]')].filter(e=>e.style.opacity==='1').length",kl)==12
         fr.click('nav button:has-text("Pladser")'); assert fr.locator(kl+' [data-id]').count()==31 and fr.locator('.v:not([hidden])').count()==1
         fr.focus(kl+' [data-id=F]'); assert fr.is_visible('#b')
+    # standardkoden i smal spalte på bred side, og lige omkring grænsen, i alle former
+    h.set_viewport_size({'width':1200,'height':1500})
+    for form in ('cirkel','oval','halvcirkel','hestesko'):
+        k=J("f=>{let gl=s.form;s.form=f;let k=fleksIframe('x');s.form=gl;return k}",form)
+        for bred in (300,400,598,602,900):
+            open(O+'spalte.html','w').write(f'<!doctype html><meta charset="utf-8"><div id="a" style="width:{bred}px">{k}</div><p id="p">Brødtekst</p>'); h.goto(pathlib.Path(O).resolve().as_uri()+'/spalte.html'); h.wait_for_timeout(80)
+            v=h.frames[1].evaluate("()=>{let v=[...document.querySelectorAll('svg')].filter(e=>e.getBoundingClientRect().height)[0];return[v.getAttribute('class'),v.getBoundingClientRect().height-innerHeight]}"); assert v[0]==('pa-smal' if bred<600 else 'pa-bred') and abs(v[1])<2,(form,bred,v)
     # ingen beskåret eller overlappende tekst i cirklerne og midten
     assert J("""()=>{let bad=[],d=document.createElement('div');document.body.append(d);for(let fo of['smal','bred'])for(let form of Object.keys(KURVE))for(let a of[3,5,7,8,15,21,30,31,41,55,60])for(let v of Object.keys(VISNINGER)){let S=structuredClone(s);s.antal=a;s.form=form;s.visning=v;s.pladser=Object.fromEntries(pladsliste().map((i,j)=>[i,{p:s.partier[j%s.partier.length].id,s:j%2?'for':'imod'}]));s.title='Speciallægepraksisplanlægningsstabiliseringsperiode i byrådet igen';d.style.width=FORM[fo].w+'px';d.innerHTML=tegnAlt(fo).t;let w=FORM[fo].w,H=+d.firstChild.getAttribute('viewBox').split(' ')[3];
     for(let e of d.querySelectorAll('text')){let b=e.getBBox();if(b.x<8||b.x+b.width>w-8||b.y+b.height>H)bad.push([fo,form,a,v,e.textContent])}

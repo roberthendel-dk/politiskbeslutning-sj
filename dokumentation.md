@@ -76,9 +76,10 @@ Før musen over et sæde for at se navn og parti, fx "Fornavn Efternavn (S)". Na
 ## Embed-koder
 | Type | Brug |
 |---|---|
-| Kun den viste grafik, iframe | Standard. Uden scripts. Skaleres ned på telefoner, så teksten bliver lille |
+| Kun den viste grafik, iframe | Standard. Uden scripts. Er pladsen under 600 pixel, vises den smalle udgave |
 | Tilpasser sig skærmen | Er pladsen under 600 pixel, vises den smalle udgave. Ren HTML og SVG uden script. Fjerner CMS'et `<style>`, vises den brede udgave altid |
 | Kun den viste grafik, ren SVG | Uden iframe. Kræver, at CMS'et tillader SVG |
+| Kun den viste grafik, iframe uden mobiludgave | Reserve, hvis standardkoden ikke vises rigtigt i CMS'et. Skaleres ned på telefoner, så teksten bliver lille |
 | Interaktiv | Læseren kan trykke på medlemmer og farveforklaring og skifte visning. Kræver, at CMS'et tillader iframe med scripts |
 
 "Gem HTML" gemmer den interaktive udgave som en selvstændig side.
