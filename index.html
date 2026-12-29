@@ -67,7 +67,7 @@ S, SF = Imod
 <details><summary>Udseende</summary>
 <label>I cirklerne<select data-s="ind"><option value="auto">Følger visningen</option><option value="symbol">Symbol for stemmen</option><option value="fork">Partiets forkortelse</option><option value="nr">Pladsnummer</option><option value="initialer">Initialer</option><option value="intet">Intet</option></select></label>
 <label id="fomvendt"><input data-s="omvendt" type="checkbox"> Byt om: parti i midten, stemme som kant</label>
-<label>Tekst i midten<select data-s="midt"><option value="auto">Vis</option><option value="ingen">Vis ikke</option></select></label>
+<label>Tekst i midten<select data-s="midt"><option value="auto">Kommunens navn, når stemmetallene står nedenunder</option><option value="tal">Stemmetal og antal medlemmer</option><option value="ingen">Vis ikke</option></select></label>
 <label><input data-s="forklar" type="checkbox"> Farveforklaring</label><label><input data-s="partiforklar" type="checkbox"> Partier og mandater under grafikken</label><label><input data-s="fuldenavne" type="checkbox"> Fulde partinavne i forklaringen</label><label><input data-s="bjaelke" type="checkbox"> Resultatbjælke</label>
 <label>Baggrund<select data-s="bg"><option value="#fcf9f4">Creme</option><option value="#ffffff">Hvid</option></select></label></details>
 <details><summary>For læseren</summary><label><input data-s="visnavne" type="checkbox"> Vis navne for læseren</label><p class="note">Uden fluebenet kommer navnene hverken med i grafikken eller i koden.</p>
@@ -88,7 +88,7 @@ S, SF = Imod
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.3',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.4',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -220,7 +220,9 @@ ud+='<g data-id="'+q.id+'"'+info+'><title>'+esc(beskriv(q.id,nr.get(q.id),edit))
 /* Teksten i midten */
 let lav=s.form==='halvcirkel',my=cy+(g.top+g.bund)/2,plads=2*(g.rx-g.d*.85),stor=smal?54:76;
 let antal=s.antal+' medlemmer',top=[],tal=''+s.antal,under='medlemmer',kn=s.visnavn&&s.kommune?s.kommune+' Kommune':'';
-if(s.midt!=='ingen'){if(afst&&!intet){let u=udfald(t);tal=t.for+t.imod?t.for+'-'+t.imod:'';under=antal;if(u)top=linjer(u,plads*.92,fz+2,700)}
+/* Når farveforklaringen viser stemmetallene, står kun kommunens navn og eventuelt udfaldet i midten */
+if(s.midt==='auto'&&afst&&!intet&&kn&&s.forklar){let nz=smal?25:34,u=udfald(t),L=[...linjer(kn,plads*.92,nz,700).map(l=>[l,nz,700]),...(u?linjer(u,plads*.92,fz+2).map(l=>[l,fz+2,400]):[])],h=L.reduce((a,l)=>a+l[1]*1.25,0),ly=lav?cy+g.bund-h+nz*.3:my-h/2;for(let[l,z,b]of L){ly+=z*1.25;ud+=txt(cx,ly-z*.3,l,z,b,SORT,MIDT)}}
+else if(s.midt!=='ingen'){if(afst&&!intet){let u=udfald(t);tal=t.for+t.imod?t.for+'-'+t.imod:'';under=antal;if(u)top=linjer(u,plads*.92,fz+2,700)}
 let midte=lav?cy+g.bund-(kn?fz*3.15:under?fz*1.75:0):my+stor*.36,oy=midte-(tal?stor*.72+16:0);
 if(!lav&&top.length)midte+=top.length*9,oy=midte-(tal?stor*.72+16:0);
 top.reverse().forEach((l,i)=>ud+=txt(cx,oy-i*(fz+2)*1.25,l,fz+2,700,SORT,MIDT));

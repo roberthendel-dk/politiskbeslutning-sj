@@ -80,6 +80,11 @@ with sync_playwright() as p:
     g.click('#eks'); assert J(F,'bred')=='imod,undlod,fravaer,for'; g.screenshot(path=O+'bjaelke.png')
     for v in ('false','true'): assert 'af cirklen' not in J("v=>{s.visning='begge';s.partiforklar=v==='true';return tegnAlt('bred').t+tegnAlt('smal').t}",v)
     J("s.partiforklar=false"); g.click('button[data-v=begge]'); g.locator('#paper').screenshot(path=O+'begge-uden.png')
+    # midten: kun kommunens navn, når stemmetallene står under grafikken
+    g.select_option('#kommune','Vordingborg'); g.select_option('[data-s=resultat]','ingen'); M="()=>[...document.querySelectorAll('#paper svg>text')].map(e=>e.textContent)"
+    for v in ('begge','afstemning'): g.click(f'button[data-v={v}]'); x=J(M); assert 'Vordingborg Kommune' in x and '17-12' not in x and '31 medlemmer' not in x
+    g.locator('#paper').screenshot(path=O+'midt.png'); g.select_option('[data-s=resultat]','auto'); x=J(M); assert 'Forslaget er vedtaget' in x and '17-12' not in x; g.locator('#paper').screenshot(path=O+'midt-udfald.png')
+    J("s.forklar=false;sync()"); assert '17-12' in J(M); J("s.forklar=true;s.midt='tal';sync()"); assert '17-12' in J(M); J("s.midt='auto';sync()"); g.click('button[data-v=partier]'); assert '31' in J(M); g.select_option('#kommune',''); g.click('button[data-v=afstemning]'); assert '17-12' in J(M)
     # ulige antal og mødetyper
     ny(); g.fill('#antal','30'); g.keyboard.press('Enter'); g.wait_for_timeout(100); assert J("s.antal")==31 and g.input_value('#antal')=='31' and '29 eller 31' in g.inner_text('#msg')
     g.fill('#antal','60'); g.keyboard.press('Enter'); assert J("s.antal")==59; g.click('#plus'); assert J("s.antal")==59; g.fill('#antal','3'); g.keyboard.press('Enter'); g.click('#minus'); assert J("s.antal")==3

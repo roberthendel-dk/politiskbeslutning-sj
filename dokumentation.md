@@ -63,7 +63,9 @@ Cirkel, oval, halvcirkel eller hestesko med 3 til 59 medlemmer. Antallet er alti
 
 Oplyser referatet kun tallene, så sæt flueben ved "Kun stemmetallene er kendt". Cirklerne bliver neutrale, og grafikken skriver, at det ikke er oplyst, hvem der stemte hvad.
 
-Bjælken følger salen: Sidder For mest til højre og Imod mest til venstre, står de også sådan i bjælken og i teksten under den. Sidder de blandet, står For først. Tallet i midten er altid for-imod.
+Bjælken følger salen: Sidder For mest til højre og Imod mest til venstre, står de også sådan i bjælken og i teksten under den. Sidder de blandet, står For først. 
+
+Er der valgt en kommune, står kun dens navn og udfaldet i midten, fordi stemmetallene står under grafikken. Vælg "Stemmetal og antal medlemmer" under "Udseende" for at få tallene i midten. De står altid som for-imod. Uden kommune eller farveforklaring vises tallene altid.
 
 ## Partier og egne lister
 De 11 partier og UP følger med. Under "Partier og lister" kan du tilføje lokallister og rette en farve. Partier og mandater under grafikken er slået fra og kan slås til under "Udseende". De vises altid, når cirklerne er for små til forkortelserne, fx ved mange medlemmer på en telefon.
