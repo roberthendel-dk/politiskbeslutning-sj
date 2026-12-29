@@ -71,6 +71,13 @@ with sync_playwright() as p:
     g.fill('#antal','29'); g.keyboard.press('Enter'); g.wait_for_timeout(100); g.screenshot(path=O+'antal.png'); k=g.locator('#spi input:checked'); k.first.uncheck(); assert g.is_disabled('#spja'); g.check('#spi input[value=H2]'); g.click('#spja'); g.wait_for_timeout(250)
     assert J("s.antal")==29 and J("Object.keys(s.pladser).length")==29 and antal('p','S')==7; g.click('#undo'); assert J("s.antal")==31 and antal('p','S')==8
     J("opstil({formand:false})"); assert J("Object.keys(s.pladser).length")==31; g.click('#plus'); g.wait_for_timeout(250); assert J("s.antal")==33
+    # bjælken følger salen
+    F="fo=>[...tegnAlt(fo).t.matchAll(/data-f=\"(for|imod|undlod|fravaer)\"/g)].map(x=>x[1]).join()"
+    ny(); fyld('1-17 = For\n18-31 = Imod'); assert J(F,'bred')==J(F,'smal')=='imod,for'
+    x=J("tegnAlt('bred').t"); a=[float(v) for v in re.findall(r'<rect x="([\d.]+)" y="[\d.]+" width="[\d.]+" height="18"',x)]; c2=[float(v) for v in re.findall(r'data-f="[a-z]+"><circle cx="([\d.]+)"',x)]; assert len(a)==2 and all(abs(p+10.5-q)<1 for p,q in zip(a,c2)),(a,c2)
+    ny(); fyld('1-17 = Imod\n18-31 = For'); assert J(F,'bred')=='for,imod'
+    ny(); fyld('1,3,5,7,9,11,13,15,18,20,22,24,26,28,30 = For\n2,4,6,8,10,12,14,16,17,19,21,23,25,27,29,31 = Imod'); assert J(F,'bred')=='for,imod'
+    g.click('#eks'); assert J(F,'bred')=='imod,undlod,fravaer,for'; g.screenshot(path=O+'bjaelke.png')
     # ulige antal og mødetyper
     ny(); g.fill('#antal','30'); g.keyboard.press('Enter'); g.wait_for_timeout(100); assert J("s.antal")==31 and g.input_value('#antal')=='31' and '29 eller 31' in g.inner_text('#msg')
     g.fill('#antal','60'); g.keyboard.press('Enter'); assert J("s.antal")==59; g.click('#plus'); assert J("s.antal")==59; g.fill('#antal','3'); g.keyboard.press('Enter'); g.click('#minus'); assert J("s.antal")==3

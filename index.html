@@ -88,7 +88,7 @@ S, SF = Imod
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.1',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.2',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -172,6 +172,10 @@ const txt=(x,y,t,z,b,c,ekstra='')=>'<text x="'+ +x.toFixed(1)+'" y="'+ +y.toFixe
 /* ---------- Optælling og resultat ---------- */
 const stemme=id=>pl(id).s||'ukendt';
 function taelStemmer(){let t=Object.fromEntries(Object.keys(STEMMER).map(k=>[k,0]));if(s.kuntal){for(let k in t)if(k!=='ukendt')t[k]=+s.tal[k]||0;t.ukendt=Math.max(0,s.antal-Object.values(t).reduce((a,b)=>a+b,0))}else for(let id of pladsliste())t[stemme(id)]++;return t}
+/* Stemmerne i bjælken følger salen fra venstre mod højre, når For og Imod sidder i hver sin side. Sidder de blandet, eller er kun tallene kendt, bruges den faste rækkefølge */
+function stemmeOrden(t){let k=Object.keys(STEMMER).filter(k=>t[k]);if(s.kuntal||!t.for||!t.imod)return k;
+let ids=pladsliste(),n={H:0,V:0},sum={};for(let i of ids)n[i[0]]++;for(let i of ids){let x=i==='F'?0:(i[0]==='H'?1:-1)*Math.sin(Math.PI*i.slice(1)/(n[i[0]]+1));sum[stemme(i)]=(sum[stemme(i)]||0)+x}
+let m=a=>sum[a]/t[a];return Math.abs(m('for')-m('imod'))<.35?k:k.sort((a,b)=>m(a)-m(b))}
 /* Partier efter antal mandater. Ved lige mange afgør rækkefølgen i partilisten */
 function taelPartier(){let t=new Map();for(let id of pladsliste()){let p=pl(id).p;if(parti(p))t.set(p,(t.get(p)||0)+1)}
 return[...t].map(([id,n])=>[parti(id),n]).sort((a,b)=>b[1]-a[1]||s.partier.indexOf(a[0])-s.partier.indexOf(b[0]))}
@@ -223,12 +227,15 @@ top.reverse().forEach((l,i)=>ud+=txt(cx,oy-i*(fz+2)*1.25,l,fz+2,700,SORT,MIDT));
 if(tal)ud+=txt(cx,midte,tal,stor,700,SORT,MIDT);if(under)ud+=txt(cx,midte+fz*1.75,under,fz,400,'#363330',MIDT);if(kn)ud+=txt(cx,midte+fz*3.15,kn,fz,400,'#363330',MIDT)}
 y=cy+g.bund+(smal?30:36);let visP=s.partiforklar||skjult;
 /* Bjælke og farveforklaring */
-let sr=Object.keys(STEMMER).filter(k=>t[k]).map(k=>({n:t[k],f:STEMMER[k][1],k,navn:STEMMER[k][0]})),pr=P.map(([p,n])=>({n,f:p.farve,p,navn:s.fuldenavne?p.navn+' ('+p.fork+')':p.fork}));
+let sr=stemmeOrden(t).map(k=>({n:t[k],f:STEMMER[k][1],k,navn:STEMMER[k][0]})),pr=P.map(([p,n])=>({n,f:p.farve,p,navn:s.fuldenavne?p.navn+' ('+p.fork+')':p.fork}));
 let mangler=s.antal-P.reduce((a,[,n])=>a+n,0);if(mangler&&P.length)pr.push({n:mangler,k:'',id:'ingen',f:'#E5E7EB',navn:'Uden parti'});
 let bj=afst?sr:vis==='partier'&&visP?pr:[];
-if(s.bjaelke&&bj.length){let x=m,h=smal?16:18;for(let a of bj){let b=B*a.n/Math.max(s.antal,bj.reduce((n,q)=>n+q.n,0));ud+='<rect x="'+x.toFixed(2)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,b-(a===bj.at(-1)?0:2)).toFixed(2)+'" height="'+h+'" fill="'+a.f+'"/>';x+=b}y+=h+12}
-let raekker=(liste,kant)=>{let x=m,r=smal?9.5:10.5,l=r*2+(smal?8:9);y+=r;for(let a of liste){let tb=width(a.navn,fz)+width(' '+a.n,fz,700)+5,b=l+tb*1.03;if(x>m&&x+b>w-m){x=m;y+=l}
-ud+='<g data-f="'+esc(a.k||a.p?.id||a.id||'')+'">'+(kant?cirkel(x+r,y,r-r*.2,'none',' stroke="'+a.f+'" stroke-width="'+(r*.4).toFixed(1)+'"'):skive(x+r,y,r,a.f)+(a.k?symbol(a.k,x+r,y,r*.9,paa(a.f)):''))+txt(x+r*2+6,y+fz*.355,a.navn,fz,400,SORT)+txt(x+r*2+6+width(a.navn+' ',fz)+1,y+fz*.355,''+a.n,fz,700,SORT)+'</g>';x+=b+(smal?14:18)}y+=r};
+if(s.bjaelke&&bj.length){let x=m,h=smal?16:18;for(let a of bj){a.x=x;let b=B*a.n/Math.max(s.antal,bj.reduce((n,q)=>n+q.n,0));ud+='<rect x="'+x.toFixed(2)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,b-(a===bj.at(-1)?0:2)).toFixed(2)+'" height="'+h+'" fill="'+a.f+'"/>';x+=b}y+=h+12}
+/* Hver tekst står under sit stykke af bjælken, når der er plads på én linje. Ellers står de i rækkefølge */
+let raekker=(liste,kant)=>{let x=m,r=smal?9.5:10.5,l=r*2+(smal?8:9),gab=smal?14:18,br=a=>l+(width(a.navn,fz)+width(' '+a.n,fz,700)+5)*1.03,plads=null;y+=r;
+if(liste.length&&liste.every(a=>a.k&&a.x!=null)){plads=[];liste.forEach((a,i)=>plads.push(Math.max(a.x,i?plads[i-1]+br(liste[i-1])+gab:m)));for(let i=liste.length-1,h=w-m;i>=0;i--){plads[i]=Math.min(plads[i],h-br(liste[i]));h=plads[i]-gab}if(plads[0]<m-.5)plads=null}
+for(let[i,a]of liste.entries()){let b=br(a);if(plads)x=plads[i];else if(x>m&&x+b>w-m){x=m;y+=l}
+ud+='<g data-f="'+esc(a.k||a.p?.id||a.id||'')+'">'+(kant?cirkel(x+r,y,r-r*.2,'none',' stroke="'+a.f+'" stroke-width="'+(r*.4).toFixed(1)+'"'):skive(x+r,y,r,a.f)+(a.k?symbol(a.k,x+r,y,r*.9,paa(a.f)):''))+txt(x+r*2+6,y+fz*.355,a.navn,fz,400,SORT)+txt(x+r*2+6+width(a.navn+' ',fz)+1,y+fz*.355,''+a.n,fz,700,SORT)+'</g>';x+=b+gab}y+=r};
 let under2=o=>{y+=fz*.8;ud+=txt(m,y,o,fz-3,400,GRAA);y+=9};
 if(s.forklar){if(vis==='afstemning')raekker(sr);else if(vis==='partier'){if(visP)raekker(pr)}else if(vis==='begge'){let o=s.omvendt&&!s.kuntal,a=()=>raekker(sr,o),b=()=>raekker(pr,!o&&!s.kuntal);if(visP)under2(s.kuntal?'Stemmer':'Midten af cirklen: '+(s.omvendt?'parti':'stemme'));if(!visP){raekker(sr);y+=6;under2(s.kuntal?'Cirklernes farve: parti':s.omvendt?'Midten af cirklen: parti. Kanten: stemme':'Midten af cirklen: stemme. Kanten: parti');y-=9}else{(o?b:a)();y+=12;under2(s.kuntal?'Cirklernes farve: parti':'Kanten af cirklen: '+(s.omvendt?'stemme':'parti'));(o?a:b)()}}}
 if(s.kuntal&&afst){y+=6;under2(UKENDTHVEM);y-=9}
