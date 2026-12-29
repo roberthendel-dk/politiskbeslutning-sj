@@ -176,4 +176,10 @@ with sync_playwright() as p:
     open(O+'skidt.json','w').write('{"format":"politisk-afstemning-projekt","data":{"v":1}}'); g.set_input_files('#file',O+'skidt.json'); g.wait_for_timeout(100); assert 'kan ikke læses' in g.inner_text('#msg')
     assert J("tjek({...s,logo:{w:1,h:1,data:'data:image/svg+xml;base64,AA\"onload=x'}}).logo")is None
     m=c.new_page(); lyt(m); m.set_viewport_size({'width':375,'height':800}); m.goto(APP); m.click('#eks'); assert m.evaluate('document.documentElement.scrollWidth')<=375; m.locator('[data-id=H4]').click(); m.screenshot(path=O+'mobilapp.png'); m.click('#boks [data-luk]'); m.screenshot(path=O+'mobilapp-hel.png',full_page=True)
+    # en gammel fane i browseren må ikke skrive oven i en nyere
+    q=b.new_context(); a1=q.new_page(); a1.goto(APP); a1.fill('[data-s=title]','Gammel'); a1.wait_for_timeout(700); a2=q.new_page(); a2.goto(APP); a1.fill('[data-s=title]','Nyeste'); a1.wait_for_timeout(700); a2.close(run_before_unload=True); a1.wait_for_timeout(300); assert a1.evaluate("Object.values(localStorage).some(v=>v.includes('Nyeste'))"); q.close()
+    # intet bliver skåret af lige omkring skiftet til den smalle udgave
+    q=b.new_page(); q.goto(APP); q.click('#eks'); K=q.evaluate("(()=>{$('format').value='2';prepare();return $('code').value})()"); q.set_content('<body style="margin:0">'+K)
+    for w in (598,599,600): q.set_viewport_size({'width':w,'height':900}); q.wait_for_timeout(200); d=q.frames[1].evaluate('[document.documentElement.scrollHeight,innerHeight]'); assert d[0]-d[1]<=2,(w,d)
+    q.close()
     assert not err,err; assert not net,net; b.close(); print('Alle test bestået. Filer:',O)

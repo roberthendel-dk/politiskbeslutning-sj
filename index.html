@@ -90,7 +90,7 @@ S, SF = Imod
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.10',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.11',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -441,7 +441,7 @@ $('fegen').hidden=s.resultat!=='egen';$('tal').hidden=!s.kuntal;$('genveje').hid
 if(s.kommune){$('lognote').textContent=s.logo?'':s.kommune+' Kommune har ingen logofil endnu. Vælg den én gang, så husker browseren den.';$('logvaelg').textContent=s.logo?'Skift logofil':'Vælg logofil';$('logfjern').hidden=!s.logo;document.querySelector('[data-s=vislogo]').disabled=!s.logo;$('flogplads').hidden=!s.logo||!s.vislogo}
 $('tip').textContent=pensel?'Klik på dem, der '+STEMMER[pensel][3]+'. Klik på knappen igen for at slippe.':flere?'Klik på flere medlemmer, og ret dem samlet.':'Klik på et medlem for at rette. '+(s.visning==='pladser'?'':'De små grå numre kommer ikke med i den færdige grafik.');hurtigSvar()}
 let hist=[],pos=-1,zt=0;
-function commit(){clearTimeout(zt);let j=JSON.stringify(s);try{localStorage.setItem(LAGER,j)}catch{}if(j!==hist[pos]){hist=hist.slice(Math.max(0,pos-98),pos+1);hist.push(j);pos=hist.length-1}knapper()}
+function commit(){clearTimeout(zt);let j=JSON.stringify(s);/* Gemmer kun ændringer, så en gammel fane i browseren ikke skriver oven i en nyere */if(j!==hist[pos]){try{localStorage.setItem(LAGER,j)}catch{}hist=hist.slice(Math.max(0,pos-98),pos+1);hist.push(j);pos=hist.length-1}knapper()}
 const knapper=()=>{$('undo').disabled=pos<1;$('redo').disabled=pos>=hist.length-1},commitSnart=()=>{clearTimeout(zt);zt=setTimeout(commit,450)};
 function sync(){document.querySelectorAll('[data-s]').forEach(e=>{if(e.matches('aside *'))e[e.type==='checkbox'?'checked':'value']=s[e.dataset.s]});document.querySelectorAll('[data-t]').forEach(e=>e.value=s.tal[e.dataset.t]||'');document.querySelectorAll('[data-l]').forEach(e=>{if(e.matches('#laeser *'))e.checked=s.laeser.includes(e.dataset.l)});
 $('antal').value=s.antal;$('formand').checked=s.formand;$('kommune').value=s.kommune;$('type').value=s.type;partiListe();show()}
@@ -477,7 +477,7 @@ function mål(fo){let gl=s.visning;try{return Math.max(...læserVisninger().map(
 $('mnavne').onchange=e=>{s.visnavne=e.target.checked;sync();commit();prepare()};
 /* Iframe uden scripts, der skifter til den smalle udgave under 600 pixel. Højden styres af padding i procent af bredden:
    clamp() er 0 på brede sider og lægger forskellen op til den smalle udgaves højde til på smalle. Kræver hverken <style> eller scripts hos værten */
-const fleksIframe=ti=>{let f=fo=>{let g=tegnAlt(fo);return g.h/g.w*100},b=f('bred'),sm=f('smal');return'<div style="position:relative;width:100%;height:0;padding-top:calc('+b.toFixed(2)+'% + clamp(0px,(599px - 100%)*9999,'+Math.max(0,sm-b).toFixed(2)+'%))"><iframe title="'+ti+'" sandbox="" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" srcdoc="'+esc(side(skærm()))+'"></iframe></div>'};
+const fleksIframe=ti=>{let f=fo=>{let g=tegnAlt(fo);return g.h/g.w*100},b=f('bred'),sm=f('smal');return'<div style="position:relative;width:100%;height:0;padding-top:calc('+b.toFixed(2)+'% + clamp(0px,(599.5px - 100%)*9999,'+Math.max(0,sm-b).toFixed(2)+'%))"><iframe title="'+ti+'" sandbox="" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0" srcdoc="'+esc(side(skærm()))+'"></iframe></div>'};
 function prepare(){$('fmnavne').hidden=!Object.values(s.pladser).some(q=>q.n);$('mnavne').checked=s.visnavne;let i=+$('format').value,g=tegnAlt(),ti=esc(s.title||'Politisk afstemning'),nav=læserVisninger().length>1?46:0,høj=fo=>'height:calc('+(mål(fo)*100).toFixed(2)+'cqw + '+nav+'px)';
 $('code').value=i===0?skærm():i===1?g.t:i===2?fleksIframe(ti):i===4?'<iframe title="'+ti+'" sandbox="" style="border:0;width:100%;display:block;aspect-ratio:'+g.w+'/'+g.h+'" srcdoc="'+esc(side(g.t))+'"></iframe>':'<div style="width:100%;container-type:inline-size"><style>@container (max-width:599px){.'+s.id+'{'+høj('smal')+'!important}}</style><iframe class="'+s.id+'" title="'+ti+'" sandbox="allow-scripts" style="border:0;width:100%;display:block;'+høj('bred')+'" srcdoc="'+esc(interaktiv())+'"></iframe></div>';
 $('info').textContent=['Uden script. Indsæt i et HTML-felt, der tillader SVG. På telefoner skifter den selv til den smalle udgave.','Uden script og <style>. Skaleres til pladsen, så teksten bliver lille på telefoner.','Kræver tilladelse til iframe og srcdoc. Ingen scripts. På telefoner skifter den selv til den smalle udgave.','Læseren kan trykke på medlemmer og farveforklaring og skifte visning. Kræver tilladelse til iframe, srcdoc og scripts. Vælg visningerne under "For læseren".','Reserve, hvis standardkoden ikke vises rigtigt i jeres CMS. Ingen scripts. Skaleres til pladsen, så teksten bliver lille på telefoner.'][i]+' · '+Math.ceil(new Blob([$('code').value]).size/1024)+' kB';
@@ -544,5 +544,5 @@ let r=d?.format==='politisk-afstemning-projekt'?tjek(d.data):null;if(!r)return b
 
 /* ---------- Start. Det seneste arbejde ligger i browseren ---------- */
 $('version').textContent='Udviklet af RH - version '+VERSION;
-s=tjek(hent(''))||s;forsListe();sync();commit();
+s=tjek(hent(''))||s;forsListe();sync();hist=[JSON.stringify(s)];pos=0;knapper();
 </script>
