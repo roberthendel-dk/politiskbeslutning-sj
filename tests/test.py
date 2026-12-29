@@ -65,7 +65,7 @@ with sync_playwright() as p:
     g.click('[data-pen=imod]'); g.click('[data-id=V5]'); g.click('[data-id=V6]'); assert antal('s','imod')==2; g.click('[data-pen=imod]')
     g.click('#flere'); g.click('[data-id=V8]'); g.click('[data-id=V9]'); assert J("valgt.size")==2; g.click('#flere')
     g.focus('[data-id=F]'); g.keyboard.press('Enter'); assert g.is_visible('#boks'); g.keyboard.press('Escape')
-    g.hover('[data-id=H1]'); assert g.inner_text('#svaev').split('\n')==[NAVN+' (V)','Venstre','Plads 2','Stemte for'] or g.inner_text('#svaev').split('\n')[0]==NAVN+' (S)',g.inner_text('#svaev'); g.screenshot(path=O+'svaev.png'); assert '<title>' not in g.inner_html('#paper')
+    J("g=>{pl('H1').p=s.partier[0].id;sync()}"); g.hover('[data-id=H1]'); assert g.inner_text('#svaev').split('\n')==[NAVN+' (S)','Socialdemokratiet','Stemte for'],g.inner_text('#svaev'); g.hover('[data-id=V12]'); assert g.inner_text('#svaev')=='Ikke udfyldt'; g.hover('[data-id=V2]'); assert g.inner_text('#svaev').startswith('Venstre (V)'); g.hover('[data-id=H1]'); g.screenshot(path=O+'svaev.png'); assert '<title>' not in g.inner_html('#paper')
     g.click('#export'); assert not g.is_checked('#mnavne') and NAVN not in g.input_value('#code'); g.check('#mnavne'); assert '<title>'+NAVN+' (' in g.input_value('#code'); g.uncheck('#mnavne'); g.click('#close'); g.mouse.move(5,5); assert g.is_hidden('#svaev')
     g.click('[data-rest=for]'); assert J("taelStemmer().ukendt")==0 and antal('s','imod')==2
     # antal
@@ -135,6 +135,7 @@ with sync_playwright() as p:
     alt="[tegnAlt().t,tegnAlt('smal').t,skærm(),interaktiv()].join('')"; assert NAVN not in J(alt)
     for e in ['svg','html','pdf']: assert NAVN.encode() not in gem(e,'uden.'+e)
     J("s.visnavne=true"); assert J(alt).count(NAVN)>=4; J("s.visnavne=false;s.laeser=Object.keys(VISNINGER);sync();commit()")
+    assert not re.search(r'(<title>|data-l=")[^<"]*[Pp]lads',J(alt+"+(s.visnavne=true,"+alt+")")); J('s.visnavne=false')
     # eksport
     for v in ['afstemning','begge']:
         g.click(f'button[data-v={v}]')
@@ -151,7 +152,7 @@ with sync_playwright() as p:
             open(O+f'embed{i}.html','w').write('<!doctype html><meta charset="utf-8"><body style="margin:0">'+k); h.goto(pathlib.Path(O).resolve().as_uri()+f'/embed{i}.html'); h.wait_for_timeout(150); assert h.evaluate('document.documentElement.scrollWidth')<=w; h.screenshot(path=O+f'embed{i}-{w}.png')
         fr=h.frames[1]; assert fr.evaluate("[document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight<=innerHeight+1]")==[True,True],(w,fr.evaluate("[document.documentElement.scrollHeight,innerHeight]"))
         kl='.v:not([hidden]) .pa-'+('smal' if w<600 else 'bred')
-        fr.click(kl+' [data-id=H4]'); assert fr.inner_text('#b').split('\n')==['Plads 5 (S)','Socialdemokratiet','Stemte for']; h.screenshot(path=O+f'laeser-{w}.png')
+        fr.click(kl+' [data-id=H4]'); assert fr.inner_text('#b').split('\n')==['Socialdemokratiet (S)','Stemte for']; h.screenshot(path=O+f'laeser-{w}.png')
         fr.click(kl+' [data-f=imod]'); assert fr.evaluate("k=>[...document.querySelectorAll(k+' [data-id]')].filter(e=>e.style.opacity==='1').length",kl)==12
         fr.click('nav button:has-text("Pladser")'); assert fr.locator(kl+' [data-id]').count()==31 and fr.locator('.v:not([hidden])').count()==1
         fr.focus(kl+' [data-id=F]'); assert fr.is_visible('#b')

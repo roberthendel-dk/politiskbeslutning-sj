@@ -90,7 +90,7 @@ S, SF = Imod
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.6',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.7',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -196,7 +196,8 @@ function skive(x,y,r,fyld,kant){
 if(kant){let b=r*.2;return cirkel(x,y,r-b/2,'none',' stroke="'+kant+'" stroke-width="'+b.toFixed(2)+'"')+cirkel(x,y,r*INDRE,fyld,fyld==='#E5E7EB'?' stroke="'+GRAA+'" stroke-width="1"':'')}
 return fyld==='#E5E7EB'?cirkel(x,y,r-.6,fyld,' stroke="#8f8a85" stroke-width="1.2"'):cirkel(x,y,r,fyld)}
 const INDHOLD={afstemning:'symbol',partier:'fork',begge:'fork',pladser:'nr'};
-const beskriv=(id,nr,alle)=>{let q=pl(id),p=parti(q.p),vn=s.visnavne||alle,u=[q.n&&vn?q.n+(p?' ('+p.fork+')':''):'','Plads '+nr,q.n&&vn?'':p?.fork];if((s.visning==='afstemning'||s.visning==='begge')&&!s.kuntal)u.push(STEMMER[stemme(id)][3]);return u.filter(Boolean).join(', ')};
+/* medNr bruges kun i værktøjet. Læseren får navn eller parti og stemme, men ikke pladsnummeret */
+const beskriv=(id,nr,medNr)=>{let q=pl(id),p=parti(q.p),n=q.n&&(s.visnavne||medNr)?q.n+(p?' ('+p.fork+')':''):p?p.navn+' ('+p.fork+')':'',u=[medNr&&'Plads '+nr,n];if((s.visning==='afstemning'||s.visning==='begge')&&!s.kuntal)u.push(STEMMER[stemme(id)][3]);let t=u.filter(Boolean).join(', ');return t&&t[0].toUpperCase()+t.slice(1)};
 const VISNINGER={afstemning:'Afstemning',partier:'Partier',begge:'Begge',pladser:'Pladser'},UKENDTHVEM='Referatet oplyser ikke, hvem der stemte hvad';
 /* edit tegner numre og markering, som kun ses i værktøjet. laeser giver cirklerne oplysninger til den interaktive udgave */
 function tegnAlt(fo=form(),edit=false,laeser=false){
@@ -230,8 +231,8 @@ if(vis==='begge'&&s.kuntal)kant='';let c=paa(fyld),r=kant?q.r*INDRE:q.r,ind='';
 if(valg==='symbol'){if(afst&&!s.kuntal)ind=symbol(st,x,yy,r*.92,c)}
 else{let o=valg==='nr'?''+nr.get(q.id):valg==='fork'?p?.fork||'':valg==='initialer'?(d.n||'').split(/\s+/).map(a=>a[0]).join(''):'';
 if(o){let zz=Math.min(r*.96,r*.96*(r*(kant?1.84:1.66))/width(o,r*.96,700));if(!smal||zz*320/w>=8)ind=txt(x,yy+zz*.355,o,zz,700,c,MIDT)}}
-if(p&&!(valg==='fork'&&ind))skjult=true;let vn=(s.visnavne||edit)&&d.n,info=(laeser?' data-p="'+esc(p?.id||'ingen')+'"'+(afst&&!s.kuntal?' data-s="'+st+'"':''):'')+(laeser||edit?' data-l="'+esc([(vn?d.n:'Plads '+nr.get(q.id))+(p?' ('+p.fork+')':''),p?.navn,vn?'Plads '+nr.get(q.id):'',q.id==='F'&&titel,(edit?st!=='ukendt':afst)&&!s.kuntal?STEMMER[st][3][0].toUpperCase()+STEMMER[st][3].slice(1):''].filter(Boolean).join('|'))+'"':'');
-if(edit){let dx=cx-x,dy=(s.form==='halvcirkel'?cy:cy+(g.top+g.bund)/2)-yy,l=Math.hypot(dx,dy)||1,a=q.r+9;info+=' tabindex="0" role="button" aria-label="'+esc(beskriv(q.id,nr.get(q.id)))+'"';if(vis!=='pladser')ind+=txt(x+dx/l*a,yy+dy/l*a+3.4,''+nr.get(q.id),9.5,400,'#8f8a85',MIDT);if(valgt.has(q.id))ind+=cirkel(x,yy,q.r+2.5,'none',' stroke="'+ORANGE+'" stroke-width="4"')}
+if(p&&!(valg==='fork'&&ind))skjult=true;let vn=(s.visnavne||edit)&&d.n,info=(laeser?' data-p="'+esc(p?.id||'ingen')+'"'+(afst&&!s.kuntal?' data-s="'+st+'"':''):'')+(laeser||edit?' data-l="'+esc(([vn?d.n+(p?' ('+p.fork+')':''):p?p.navn+' ('+p.fork+')':'',vn&&p?.navn,q.id==='F'&&titel,(edit?st!=='ukendt':afst)&&!s.kuntal?STEMMER[st][3][0].toUpperCase()+STEMMER[st][3].slice(1):''].filter(Boolean).join('|'))||(edit?'Ikke udfyldt':'Medlem'))+'"':'');
+if(edit){let dx=cx-x,dy=(s.form==='halvcirkel'?cy:cy+(g.top+g.bund)/2)-yy,l=Math.hypot(dx,dy)||1,a=q.r+9;info+=' tabindex="0" role="button" aria-label="'+esc(beskriv(q.id,nr.get(q.id),true))+'"';if(vis!=='pladser')ind+=txt(x+dx/l*a,yy+dy/l*a+3.4,''+nr.get(q.id),9.5,400,'#8f8a85',MIDT);if(valgt.has(q.id))ind+=cirkel(x,yy,q.r+2.5,'none',' stroke="'+ORANGE+'" stroke-width="4"')}
 ud+='<g data-id="'+q.id+'"'+info+'>'+(edit?'':'<title>'+esc(beskriv(q.id,nr.get(q.id)))+'</title>')+skive(x,yy,q.r,fyld,kant)+ind+'</g>'}
 /* Midten */
 if(ml)ud+=billede(cx-ml.w/2,cy+ml.y,ml);for(let l of midte)ud+=txt(cx,cy+l.y,l.t,l.z,l.b,l.f,MIDT);
