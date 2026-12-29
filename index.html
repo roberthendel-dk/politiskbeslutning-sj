@@ -28,10 +28,14 @@ const SORT='#231f20',GRAA='#5f5852',NEUTRAL='#8495AB',ROED='#C81E1E',ORANGE='#f5
 const lum=h=>{let[r,g,b]=[1,3,5].map(i=>{let v=parseInt(h.slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
 const paa=h=>{let l=lum(h);return (l+.05)/.05>=1.05/(l+.05)?'#000000':'#ffffff'};
 
+/* ---------- Kommuner ----------
+   Logoerne følger ikke med, for de er beskyttet. Redaktionen vælger selv filen, og den gemmes kun i browseren og projektfilen */
+const KOMMUNER=['Næstved','Faxe','Vordingborg','Slagelse','Sorø'];
+
 /* ---------- Tilstand ----------
    En plads hedder efter sin fysiske placering: F er formanden (eller den øverste), H1 er den første til højre
    regnet fra toppen, V1 den første til venstre. Navn, parti og stemme hænger på det, aldrig på pladsnummeret. */
-const init=()=>({v:1,title:'',legend:'',visning:'afstemning',antal:31,form:'cirkel',formand:true,titel:'Borgmester',ekstra:'H',retning:'med',pladser:{},partier:structuredClone(PARTIER),bg:'#fcf9f4',ind:'auto',omvendt:false,forklar:true,fuldenavne:false,bjaelke:true,midt:'auto',resultat:'auto',egen:'',kilde:'',kredit:KREDIT});
+const init=()=>({v:1,kommune:'',logo:null,visnavn:true,title:'',legend:'',visning:'afstemning',antal:31,form:'cirkel',formand:true,titel:'Borgmester',ekstra:'H',retning:'med',pladser:{},partier:structuredClone(PARTIER),bg:'#fcf9f4',ind:'auto',omvendt:false,forklar:true,fuldenavne:false,bjaelke:true,midt:'auto',resultat:'auto',egen:'',kilde:'',kredit:KREDIT});
 let s=init();
 const parti=id=>s.partier.find(p=>p.id===id),pl=id=>s.pladser[id]||{};
 
@@ -100,10 +104,13 @@ return fyld==='#E5E7EB'?cirkel(x,y,r-.6,fyld,' stroke="#8f8a85" stroke-width="1.
 const INDHOLD={afstemning:'symbol',partier:'fork',begge:'fork',pladser:'nr'};
 const beskriv=(id,nr)=>{let q=pl(id),p=parti(q.p),u=[q.n&&s.visnavne?q.n+(p?' ('+p.fork+')':''):'','Plads '+nr,q.n&&s.visnavne?'':p?.fork];if((s.visning==='afstemning'||s.visning==='begge')&&!s.kuntal)u.push(STEMMER[stemme(id)][3]);return u.filter(Boolean).join(', ')};
 function tegnAlt(fo=form(),edit=false){
-let{w,z,lh,tz,kz,ring,fz}=FORM[fo],m=fo==='smal'?24:41,B=w-2*m,ud='',y=m-tz*.55,smal=fo==='smal',vis=s.visning,afst=vis==='afstemning'||vis==='begge',t=taelStemmer(),P=taelPartier(),nr=numre();
-if(s.title.trim())for(let l of linjer(s.title,B,tz,700)){y+=tz*1.22;ud+=txt(m,y,l,tz,700,SORT)}
-if(s.legend.trim()){y+=4;for(let l of linjer(s.legend,B,z-1)){y+=lh*.9;ud+=txt(m,y,l,z-1,400,'#363330')}}
-if(s.title.trim()||s.legend.trim()){y+=smal?20:24;ud+='<rect x="'+m+'" y="'+y.toFixed(1)+'" width="'+B+'" height="5" fill="'+ORANGE+'"/>';y+=5}else y=m-20;
+let{w,z,lh,tz,kz,ring,fz}=FORM[fo],m=fo==='smal'?24:41,B=w-2*m,ud='',y=m-tz*.55,smal=fo==='smal',vis=s.visning,lg=null,afst=vis==='afstemning'||vis==='begge',t=taelStemmer(),P=taelPartier(),nr=numre();
+/* Logo øverst til højre. Beholder sine proportioner, og overskriften ombrydes uden om */
+if(s.logo){let k=Math.min((smal?54:72)/s.logo.h,(smal?110:170)/s.logo.w);lg={w:s.logo.w*k,h:s.logo.h*k};ud+='<image x="'+(w-m-lg.w).toFixed(1)+'" y="'+(m-(smal?0:6))+'" width="'+lg.w.toFixed(1)+'" height="'+lg.h.toFixed(1)+'" href="'+esc(s.logo.data)+'"/>'}
+let HB=lg?B-lg.w-20:B;
+if(s.title.trim())for(let l of linjer(s.title,HB,tz,700)){y+=tz*1.22;ud+=txt(m,y,l,tz,700,SORT)}
+if(s.legend.trim()){y+=4;for(let l of linjer(s.legend,HB,z-1)){y+=lh*.9;ud+=txt(m,y,l,z-1,400,'#363330')}}
+if(lg)y=Math.max(y,m+lg.h-(smal?4:10));if(lg||s.title.trim()||s.legend.trim()){y+=smal?20:24;ud+='<rect x="'+m+'" y="'+y.toFixed(1)+'" width="'+B+'" height="5" fill="'+ORANGE+'"/>';y+=5}else y=m-20;
 /* Cirklerne */
 let g=placer(ring,smal),titel=s.formand&&s.titel.trim();y+=smal?22:26;if(titel){y+=fz*.7;ud+=txt(w/2,y,titel,fz-1,700,SORT,MIDT);y+=9}
 let cx=w/2,cy=y-g.top,valg=s.ind==='auto'?INDHOLD[vis]:s.ind;
@@ -116,12 +123,12 @@ if(o){let zz=Math.min(r*.96,r*.96*(r*(kant?1.84:1.66))/width(o,r*.96,700));if(!s
 ud+='<g data-id="'+q.id+'"><title>'+esc(beskriv(q.id,nr.get(q.id)))+'</title>'+skive(x,yy,q.r,fyld,kant)+ind+'</g>'}
 /* Teksten i midten */
 let lav=s.form==='halvcirkel',my=cy+(g.top+g.bund)/2,plads=2*(g.rx-g.d*.85),stor=smal?54:76;
-let antal=s.antal+' medlemmer',top=[],tal=''+s.antal,under='medlemmer';
+let antal=s.antal+' medlemmer',top=[],tal=''+s.antal,under='medlemmer',kn=s.visnavn&&s.kommune?s.kommune+' Kommune':'';
 if(s.midt!=='ingen'){if(afst){let u=udfald(t);tal=t.for+t.imod?t.for+'-'+t.imod:'';under=antal;if(u)top=linjer(u,plads*.92,fz+2,700)}
-let midte=lav?cy+g.bund-(under?fz*1.75:0):my+stor*.36,oy=midte-(tal?stor*.72+16:0);
+let midte=lav?cy+g.bund-(kn?fz*3.15:under?fz*1.75:0):my+stor*.36,oy=midte-(tal?stor*.72+16:0);
 if(!lav&&top.length)midte+=top.length*9,oy=midte-(tal?stor*.72+16:0);
 top.reverse().forEach((l,i)=>ud+=txt(cx,oy-i*(fz+2)*1.25,l,fz+2,700,SORT,MIDT));
-if(tal)ud+=txt(cx,midte,tal,stor,700,SORT,MIDT);if(under)ud+=txt(cx,midte+fz*1.75,under,fz,400,'#363330',MIDT)}
+if(tal)ud+=txt(cx,midte,tal,stor,700,SORT,MIDT);if(under)ud+=txt(cx,midte+fz*1.75,under,fz,400,'#363330',MIDT);if(kn)ud+=txt(cx,midte+fz*3.15,kn,fz,400,'#363330',MIDT)}
 y=cy+g.bund+(smal?30:36);
 /* Bjælke og farveforklaring */
 let sr=Object.keys(STEMMER).filter(k=>t[k]).map(k=>({n:t[k],f:STEMMER[k][1],k,navn:STEMMER[k][0]})),pr=P.map(([p,n])=>({n,f:p.farve,p,navn:s.fuldenavne?p.navn+' ('+p.fork+')':p.fork}));
@@ -140,11 +147,11 @@ return{w,h,g,t:'<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 
 const form=()=>'bred';
 /* Tekstbeskrivelse til skærmlæsere */
 const ogListe=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' og '+a.at(-1);
-const alt=()=>{let t=taelStemmer(),u=udfald(t),a=[s.title,s.legend],x=n=>n===1?'ét medlem':n+' medlemmer';
+const alt=()=>{let t=taelStemmer(),u=udfald(t),a=[s.title,s.legend,s.kommune&&s.kommune+' Kommune'],x=n=>n===1?'ét medlem':n+' medlemmer';
 if(s.visning==='afstemning'||s.visning==='begge'){a.push(u,t.for+' stemte for, og '+t.imod+' stemte imod');for(let k of['undlod','fravaer','inhabil','deltogikke'])if(t[k])a.push(x(t[k])[0].toUpperCase()+x(t[k]).slice(1)+' '+(t[k]>1?STEMMER[k][3].replace('var fraværende','var fraværende').replace('var inhabil','var inhabile'):STEMMER[k][3]));if(t.ukendt)a.push('Stemmen er ikke registreret for '+x(t.ukendt))}
 if(s.visning==='partier'||s.visning==='begge')a.push('Mandater: '+ogListe(taelPartier().map(([p,n])=>p.fork+' '+n)));
 if(s.visning==='pladser')a.push('Pladserne for '+s.antal+' medlemmer');a.push(s.kilde,s.kredit);
-return a.map(q=>q.replace(/\s+/g,' ').trim().replace(/\.$/,'')).filter(Boolean).join('. ')};
+return a.filter(Boolean).map(q=>q.replace(/\s+/g,' ').trim().replace(/\.$/,'')).filter(Boolean).join('. ')};
 
 /* ---------- Eksempel, opdigtet ---------- */
 function eksempel(){s=init();s.title='Sådan stemte byrådet';s.legend='Opdigtet eksempel';s.kilde='Kilde: Opdigtede tal';
