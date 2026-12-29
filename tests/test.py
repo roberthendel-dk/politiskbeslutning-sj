@@ -66,7 +66,7 @@ with sync_playwright() as p:
     g.click('#flere'); g.click('[data-id=V8]'); g.click('[data-id=V9]'); assert J("valgt.size")==2; g.click('#flere')
     g.focus('[data-id=F]'); g.keyboard.press('Enter'); assert g.is_visible('#boks'); g.keyboard.press('Escape')
     J("g=>{pl('H1').p=s.partier[0].id;sync()}"); g.hover('[data-id=H1]'); assert g.inner_text('#svaev').split('\n')==[NAVN+' (S)','Socialdemokratiet','Stemte for'],g.inner_text('#svaev'); g.hover('[data-id=V12]'); assert g.inner_text('#svaev')=='Ikke udfyldt'; g.hover('[data-id=V2]'); assert g.inner_text('#svaev').startswith('Venstre (V)'); g.hover('[data-id=H1]'); g.screenshot(path=O+'svaev.png'); assert '<title>' not in g.inner_html('#paper')
-    g.click('#export'); assert not g.is_checked('#mnavne') and NAVN not in g.input_value('#code'); g.check('#mnavne'); assert '<title>'+NAVN+' (' in g.input_value('#code'); g.uncheck('#mnavne'); g.click('#close'); g.mouse.move(5,5); assert g.is_hidden('#svaev')
+    g.click('#export'); assert not g.is_checked('#mnavne') and NAVN not in g.input_value('#code'); g.check('#mnavne'); assert NAVN+' (' in g.input_value('#code'); g.uncheck('#mnavne'); g.click('#close'); g.mouse.move(5,5); assert g.is_hidden('#svaev')
     g.click('[data-rest=for]'); assert J("taelStemmer().ukendt")==0 and antal('s','imod')==2
     # antal
     g.click('#eks'); g.click('#minus'); assert g.is_visible('#sp') and 'M' in g.inner_text('#spi'); g.click('#spnej'); assert J("s.antal")==31 and g.input_value('#antal')=='31'
@@ -142,8 +142,8 @@ with sync_playwright() as p:
         for e in ['svg','png','pdf','html','json']: gem(e,v+'.'+e)
     assert open(O+'begge.pdf','rb').read().count(b'/Subtype/Image')==2 and g.is_hidden('#msg')
     # de fire embed-koder
-    g.click('#export'); K=[]
-    for i in range(4): g.select_option('#format',index=i); K.append(g.input_value('#code'))
+    g.click('#export'); assert g.input_value('#format')=='2' and g.input_value('#code').startswith('<iframe') and 'sandbox=""' in g.input_value('#code'); K=[]
+    for i in range(4): g.select_option('#format',str(i)); K.append(g.input_value('#code'))
     print('kB',[len(k.encode())//1024 for k in K]); g.screenshot(path=O+'modal.png'); g.click('#close')
     assert all('<script' not in k for k in K[:3]); h=c.new_page(); lyt(h)
     for w in (320,375,760):
