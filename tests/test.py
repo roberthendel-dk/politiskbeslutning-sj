@@ -119,6 +119,16 @@ with sync_playwright() as p:
     g.uncheck('[data-s=vislogo]'); assert '<image' not in J("tegnAlt().t+skærm()+interaktiv()") and 'Næstved Kommune' in J("tegnAlt().t"); g.check('[data-s=vislogo]'); g.uncheck('[data-s=visnavn]'); assert 'Næstved Kommune</text>' not in J("tegnAlt().t") and '<image' in J("tegnAlt().t"); g.check('[data-s=visnavn]')
     g.select_option('#kommune','Faxe'); assert '<image' not in J("tegnAlt().t"); g.set_input_files('#logfil',O+'logo.png'); g.wait_for_timeout(300); d=J("[s.logo.w/s.logo.h,s.logo.data.length]"); assert d[0]==3 and d[1]<160000
     g.select_option('#kommune','Næstved'); assert J("s.logo.w/s.logo.h")==80/96
+    # logoets plads
+    def logo(v='afstemning',fo='bred'): return J("([v,fo])=>{let gl=s.visning;s.visning=v;let g=tegnAlt(fo),m=g.t.match(/<image x=\"([-\\d.]+)\" y=\"([-\\d.]+)\" width=\"([\\d.]+)\" height=\"([\\d.]+)\"/);s.visning=gl;return m.slice(1).map(Number)}",[v,fo])
+    x=logo(); assert abs(x[0]+x[2]/2-380)<1 and x[1]>250 and abs(x[2]/x[3]-80/96)<.01; g.locator('#paper').screenshot(path=O+'logo-midt.png')
+    g.select_option('[data-s=logoplads]','hjoerne'); x=logo(); assert x[0]>600 and x[1]<60; g.select_option('[data-s=logoplads]','midt')
+    assert J("tjek({...s,logoplads:undefined}).logoplads+tjek({...s,logoplads:'hjoerne'}).logoplads")=='midthjoerne'
+    # logoet rammer aldrig en cirkel eller teksten i midten, uanset antal, form, visning og logoets facon
+    B=J("""()=>{let bad=[],hj=0,n=0,S=structuredClone(s),d=document.createElement('div');document.body.append(d);for(let W of[[80,96],[900,200],[60,200]])for(let fo of['smal','bred'])for(let form of Object.keys(KURVE))for(let a=3;a<60;a+=4)for(let v of Object.keys(VISNINGER)){Object.assign(s,{antal:a,form,visning:v,kommune:'Vordingborg',resultat:'auto'});s.logo={...S.logo,w:W[0],h:W[1]};s.pladser=Object.fromEntries(pladsliste().map((i,j)=>[i,{p:s.partier[j%12].id,s:j%2?'for':'imod'}]));
+    d.style.width=FORM[fo].w+'px';d.innerHTML=tegnAlt(fo).t;n++;let b=d.querySelector('image').getBBox();if(Math.abs(b.x+b.width/2-FORM[fo].w/2)>2){hj++;continue}
+    for(let e of d.querySelectorAll('[data-id]')){let c=e.querySelector('circle').getBBox(),r=c.width/2,x=c.x+r,y=c.y+r;if(Math.hypot(Math.max(b.x-x,0,x-b.x-b.width),Math.max(b.y-y,0,y-b.y-b.height))<r+3)bad.push([W,fo,form,a,v])}
+    for(let e of d.querySelectorAll('svg>text')){let q=e.getBBox();if(q.y+q.height*.2<b.y+b.height&&q.y+q.height*.8>b.y&&q.x<b.x+b.width&&q.x+q.width>b.x)bad.push([W,fo,form,a,v,e.textContent])}}Object.assign(s,S);d.remove();return[bad.slice(0,8),hj,n]}"""); print('logo: i hjørnet',B[1],'af',B[2]); assert B[0]==[],B[0]
     # navne kun med når de er valgt
     alt="[tegnAlt().t,tegnAlt('smal').t,skærm(),interaktiv()].join('')"; assert NAVN not in J(alt)
     for e in ['svg','html','pdf']: assert NAVN.encode() not in gem(e,'uden.'+e)

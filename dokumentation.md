@@ -44,7 +44,7 @@ Klik på et medlem for at rette navn, parti og stemme. Hold Ctrl/⌘ eller Skift
 Forsamlinger, logoer og det seneste arbejde ligger kun i browseren på den computer, du bruger. De forsvinder, hvis browserens data slettes. Projektfilen er sikkerhedskopien: Åbn den, og gem forsamlingen igen.
 
 ## Kommune og logo
-Vælg Næstved, Faxe, Vordingborg, Slagelse eller Sorø. Navnet vises i midten og logoet øverst til højre, og begge kan slås til og fra. Logoerne følger ikke med, fordi de er beskyttet. Vælg logofilen (SVG, PNG eller JPG) én gang pr. kommune, så husker browseren den. Den ligger også i projektfilen og i de grafikker, hvor logoet vises. Læg derfor ikke projektfiler med logo i dette offentlige repo.
+Vælg Næstved, Faxe, Vordingborg, Slagelse eller Sorø. Navnet vises i midten med logoet over sig, og begge kan slås til og fra. Logoet kan også stå øverst til højre. Er der ikke plads til det i midten, fx i en lille halvcirkel, flytter det selv op i hjørnet. Logoerne følger ikke med, fordi de er beskyttet. Vælg logofilen (SVG, PNG eller JPG) én gang pr. kommune, så husker browseren den. Den ligger også i projektfilen og i de grafikker, hvor logoet vises. Læg derfor ikke projektfiler med logo i dette offentlige repo.
 
 ## Møde
 | Møde | I midten |

@@ -42,6 +42,7 @@ input[type=color]{width:34px!important;height:30px;padding:2px;margin:0!importan
 <label>Møde<select id="type"></select></label>
 <label>Kommune<select id="kommune"></select></label>
 <div id="komdel" hidden><div class="fl"><label><input data-s="vislogo" type="checkbox"> Vis logo</label><label><input data-s="visnavn" type="checkbox"> Vis kommunens navn</label></div>
+<label id="flogplads">Logoets plads<select data-s="logoplads"><option value="midt">I midten over navnet</option><option value="hjoerne">Øverst til højre</option></select></label>
 <p class="note" id="lognote" style="margin:0 0 8px"></p><div class="rk" style="margin-top:0"><button id="logvaelg"></button><button id="logfjern">Fjern logofil</button><input id="logfil" type="file" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg" hidden></div></div>
 <label>Overskrift<input data-s="title" maxlength="90" placeholder="Fx: Sådan stemte byrådet"></label>
 <label>Forklaring<input data-s="legend" maxlength="200" placeholder="Valgfri linje under overskriften"></label>
@@ -88,7 +89,7 @@ S, SF = Imod
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.4',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.5',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -123,7 +124,7 @@ const MOEDER={byraad:['Byråd','Borgmester',31],oekonomi:['Økonomiudvalg','Borg
    En plads hedder efter sin fysiske placering: F er formanden (eller den øverste), H1 er den første til højre
    regnet fra toppen, V1 den første til venstre. Navn, parti og stemme hænger på det, aldrig på pladsnummeret. */
 const nytId=()=>'pa-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const init=()=>({v:1,id:nytId(),kommune:'',logo:null,vislogo:true,visnavn:true,type:'byraad',title:'',legend:'',visning:'partier',antal:31,form:'cirkel',formand:true,titel:'Borgmester',ekstra:'H',retning:'med',pladser:{},partier:structuredClone(PARTIER),bg:'#fcf9f4',ind:'auto',omvendt:false,forklar:true,partiforklar:false,fuldenavne:false,bjaelke:true,midt:'auto',resultat:'auto',egen:'',kuntal:false,tal:{},visnavne:false,laeser:['afstemning','partier'],kilde:'',kredit:KREDIT});
+const init=()=>({v:1,id:nytId(),kommune:'',logo:null,vislogo:true,logoplads:'midt',visnavn:true,type:'byraad',title:'',legend:'',visning:'partier',antal:31,form:'cirkel',formand:true,titel:'Borgmester',ekstra:'H',retning:'med',pladser:{},partier:structuredClone(PARTIER),bg:'#fcf9f4',ind:'auto',omvendt:false,forklar:true,partiforklar:false,fuldenavne:false,bjaelke:true,midt:'auto',resultat:'auto',egen:'',kuntal:false,tal:{},visnavne:false,laeser:['afstemning','partier'],kilde:'',kredit:KREDIT});
 let s=init();
 const parti=id=>s.partier.find(p=>p.id===id),pl=id=>s.pladser[id]||{};
 
@@ -199,14 +200,28 @@ const VISNINGER={afstemning:'Afstemning',partier:'Partier',begge:'Begge',pladser
 /* edit tegner numre og markering, som kun ses i værktøjet. laeser giver cirklerne oplysninger til den interaktive udgave */
 function tegnAlt(fo=form(),edit=false,laeser=false){
 let{w,z,lh,tz,kz,ring,fz}=FORM[fo],m=fo==='smal'?24:41,B=w-2*m,ud='',y=m-tz*.55,smal=fo==='smal',vis=s.visning,lg=null,afst=vis==='afstemning'||vis==='begge',t=taelStemmer(),P=taelPartier(),nr=numre(),intet=!s.kuntal&&t.ukendt===s.antal;
-/* Logo øverst til højre. Beholder sine proportioner, og overskriften ombrydes uden om */
-if(s.logo&&s.vislogo){let k=Math.min((smal?54:72)/s.logo.h,(smal?110:170)/s.logo.w);lg={w:s.logo.w*k,h:s.logo.h*k};ud+='<image x="'+(w-m-lg.w).toFixed(1)+'" y="'+(m-(smal?0:6))+'" width="'+lg.w.toFixed(1)+'" height="'+lg.h.toFixed(1)+'" href="'+esc(s.logo.data)+'"/>'}
+let billede=(x,y,l)=>'<image x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+l.w.toFixed(1)+'" height="'+l.h.toFixed(1)+'" href="'+esc(s.logo.data)+'"/>',vl=s.logo&&s.vislogo,kn=s.visnavn&&s.kommune?s.kommune+' Kommune':'';
+/* Midten. y er regnet fra cirklens centrum. Når farveforklaringen viser stemmetallene, står kun kommunens navn, logo og udfald her */
+let g=placer(ring,smal),lav=s.form==='halvcirkel',plads=2*(g.rx-g.d*.85),midte=[],ml=null,hm=0,stor=smal?54:76,ini=vl&&s.logoplads==='midt';
+let linje=(t,z,b,f,frem=1.25,grund=.95)=>{midte.push({t,z,b,f,y:hm+z*grund});hm+=z*frem},ombryd=(t,z,b)=>{for(let l of linjer(t,plads*.92,z,b))linje(l,z,b,SORT)};
+if(s.midt==='auto'&&afst&&!intet&&(kn||ini)&&s.forklar){if(kn)ombryd(kn,smal?25:34,700);let u=udfald(t);if(u)ombryd(u,fz+2,400)}
+else if(s.midt!=='ingen'){let tal=''+s.antal,under='medlemmer';if(afst&&!intet){let u=udfald(t);tal=t.for+t.imod?t.for+'-'+t.imod:'';under=s.antal+' medlemmer';if(u)ombryd(u,fz+2,700)}
+if(tal)linje(tal,stor,700,SORT,1.02,.85);linje(under,fz,400,'#363330',1.4,1.05);if(kn)linje(kn,fz,400,'#363330',1.4,1.05)}
+let flyt=h=>lav?g.bund-h:(g.top+g.bund-h)/2;
+/* Logoet i midten gøres mindre, til det er fri af alle cirkler. Er der slet ikke plads, står det i hjørnet */
+if(ini){let gab=midte.length?smal?8:12:0,k0=Math.min((smal?84:118)/s.logo.h,Math.min(smal?170:240,plads*.7)/s.logo.w);
+for(let k=k0;k*s.logo.h>=22&&k>k0*.25;k*=.94){let l={w:s.logo.w*k,h:s.logo.h*k},top=flyt(hm+gab+l.h);
+let fri=(x0,x1,y0,y1)=>g.p.every(q=>Math.hypot(Math.max(x0-q.x,0,q.x-x1),Math.max(y0-q.y,0,q.y-y1))>=q.r+(edit?17:8));
+if(fri(-l.w/2,l.w/2,top,top+l.h)&&midte.every(q=>{let b=width(q.t,q.z,q.b)/2,y=top+l.h+gab+q.y;return fri(-b,b,y-q.z*.75,y)})){ml={...l,y:top};hm+=l.h+gab;for(let q of midte)q.y+=l.h+gab;break}}}
+for(let q of midte)q.y+=flyt(hm);
+/* Logo i hjørnet. Overskriften ombrydes uden om */
+if(vl&&!ml){let k=Math.min((smal?54:72)/s.logo.h,(smal?110:170)/s.logo.w);lg={w:s.logo.w*k,h:s.logo.h*k};ud+=billede(w-m-lg.w,m-(smal?0:6),lg)}
 let HB=lg?B-lg.w-20:B;
 if(s.title.trim())for(let l of linjer(s.title,HB,tz,700)){y+=tz*1.22;ud+=txt(m,y,l,tz,700,SORT)}
 if(s.legend.trim()){y+=4;for(let l of linjer(s.legend,HB,z-1)){y+=lh*.9;ud+=txt(m,y,l,z-1,400,'#363330')}}
 if(lg)y=Math.max(y,m+lg.h-(smal?4:10));if(lg||s.title.trim()||s.legend.trim()){y+=smal?20:24;ud+='<rect x="'+m+'" y="'+y.toFixed(1)+'" width="'+B+'" height="5" fill="'+ORANGE+'"/>';y+=5}else y=m-20;
 /* Cirklerne */
-let g=placer(ring,smal),titel=s.formand&&s.titel.trim();y+=smal?22:26;if(titel){y+=fz*.7;ud+=txt(w/2,y,titel,fz-1,700,SORT,MIDT);y+=9}
+let titel=s.formand&&s.titel.trim();y+=smal?22:26;if(titel){y+=fz*.7;ud+=txt(w/2,y,titel,fz-1,700,SORT,MIDT);y+=9}
 let cx=w/2,cy=y-g.top,valg=s.ind==='auto'?INDHOLD[vis]:s.ind,skjult=false;
 for(let q of g.p){let d=pl(q.id),p=parti(d.p),st=stemme(q.id),x=cx+q.x,yy=cy+q.y,pf=p?p.farve:'#E5E7EB',sf=STEMMER[st][1],fyld,kant='';
 if(vis==='afstemning')fyld=s.kuntal?NEUTRAL:sf;else if(vis==='begge'&&s.kuntal)fyld=pf;else if(vis==='partier')fyld=pf;else if(vis==='pladser')fyld=q.id==='F'&&s.formand?ROED:NEUTRAL;else[fyld,kant]=s.omvendt?[pf,sf]:[sf,pf];
@@ -217,16 +232,8 @@ if(o){let zz=Math.min(r*.96,r*.96*(r*(kant?1.84:1.66))/width(o,r*.96,700));if(!s
 if(p&&!(valg==='fork'&&ind))skjult=true;let info=laeser?' data-p="'+esc(p?.id||'ingen')+'"'+(afst&&!s.kuntal?' data-s="'+st+'"':'')+' data-l="'+esc([s.visnavne&&d.n?d.n+(p?' ('+p.fork+')':''):'Plads '+nr.get(q.id)+(p?' ('+p.fork+')':''),p?.navn,s.visnavne&&d.n?'Plads '+nr.get(q.id):'',q.id==='F'&&titel,afst&&!s.kuntal?STEMMER[st][3][0].toUpperCase()+STEMMER[st][3].slice(1):''].filter(Boolean).join('|'))+'"':'';
 if(edit){let dx=cx-x,dy=(s.form==='halvcirkel'?cy:cy+(g.top+g.bund)/2)-yy,l=Math.hypot(dx,dy)||1,a=q.r+9;info=' tabindex="0" role="button" aria-label="'+esc(beskriv(q.id,nr.get(q.id)))+'"';if(vis!=='pladser')ind+=txt(x+dx/l*a,yy+dy/l*a+3.4,''+nr.get(q.id),9.5,400,'#8f8a85',MIDT);if(valgt.has(q.id))ind+=cirkel(x,yy,q.r+2.5,'none',' stroke="'+ORANGE+'" stroke-width="4"')}
 ud+='<g data-id="'+q.id+'"'+info+'><title>'+esc(beskriv(q.id,nr.get(q.id),edit))+'</title>'+skive(x,yy,q.r,fyld,kant)+ind+'</g>'}
-/* Teksten i midten */
-let lav=s.form==='halvcirkel',my=cy+(g.top+g.bund)/2,plads=2*(g.rx-g.d*.85),stor=smal?54:76;
-let antal=s.antal+' medlemmer',top=[],tal=''+s.antal,under='medlemmer',kn=s.visnavn&&s.kommune?s.kommune+' Kommune':'';
-/* Når farveforklaringen viser stemmetallene, står kun kommunens navn og eventuelt udfaldet i midten */
-if(s.midt==='auto'&&afst&&!intet&&kn&&s.forklar){let nz=smal?25:34,u=udfald(t),L=[...linjer(kn,plads*.92,nz,700).map(l=>[l,nz,700]),...(u?linjer(u,plads*.92,fz+2).map(l=>[l,fz+2,400]):[])],h=L.reduce((a,l)=>a+l[1]*1.25,0),ly=lav?cy+g.bund-h+nz*.3:my-h/2;for(let[l,z,b]of L){ly+=z*1.25;ud+=txt(cx,ly-z*.3,l,z,b,SORT,MIDT)}}
-else if(s.midt!=='ingen'){if(afst&&!intet){let u=udfald(t);tal=t.for+t.imod?t.for+'-'+t.imod:'';under=antal;if(u)top=linjer(u,plads*.92,fz+2,700)}
-let midte=lav?cy+g.bund-(kn?fz*3.15:under?fz*1.75:0):my+stor*.36,oy=midte-(tal?stor*.72+16:0);
-if(!lav&&top.length)midte+=top.length*9,oy=midte-(tal?stor*.72+16:0);
-top.reverse().forEach((l,i)=>ud+=txt(cx,oy-i*(fz+2)*1.25,l,fz+2,700,SORT,MIDT));
-if(tal)ud+=txt(cx,midte,tal,stor,700,SORT,MIDT);if(under)ud+=txt(cx,midte+fz*1.75,under,fz,400,'#363330',MIDT);if(kn)ud+=txt(cx,midte+fz*3.15,kn,fz,400,'#363330',MIDT)}
+/* Midten */
+if(ml)ud+=billede(cx-ml.w/2,cy+ml.y,ml);for(let l of midte)ud+=txt(cx,cy+l.y,l.t,l.z,l.b,l.f,MIDT);
 y=cy+g.bund+(smal?30:36);let visP=s.partiforklar||skjult;
 /* Bjælke og farveforklaring */
 let sr=stemmeOrden(t).map(k=>({n:t[k],f:STEMMER[k][1],k,navn:STEMMER[k][0]})),pr=P.map(([p,n])=>({n,f:p.farve,p,navn:s.fuldenavne?p.navn+' ('+p.fork+')':p.fork}));
@@ -424,7 +431,7 @@ if(s.kuntal)st.push(sum===s.antal?'Stemmetallene passer med '+s.antal+' medlemme
 for(let[sel,v]of[['v',s.visning],['r',s.retning],['pen',pensel]])document.querySelectorAll('[data-'+sel+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[sel]===v));$('flere').setAttribute('aria-pressed',flere);
 let n=t.for-t.imod,skaev=s.resultat==='vedtaget'&&n<=0||s.resultat==='forkastet'&&n>0;skaev=skaev&&t.for+t.imod>0;$('resnote').className='note'+(skaev?' adv':'');$('resnote').textContent=skaev?'Passer ikke med tallene: '+t.for+' for og '+t.imod+' imod. Grafikken følger dit valg.':s.resultat==='auto'?'Simpelt flertal. Vælg selv, hvis referatet siger noget andet.':'';
 $('fegen').hidden=s.resultat!=='egen';$('tal').hidden=!s.kuntal;$('genveje').hidden=$('pensel').hidden=s.kuntal;$('komdel').hidden=!s.kommune;$('ftitel').hidden=!s.formand;$('fomvendt').hidden=s.visning!=='begge'||s.kuntal;
-if(s.kommune){$('lognote').textContent=s.logo?'':s.kommune+' Kommune har ingen logofil endnu. Vælg den én gang, så husker browseren den.';$('logvaelg').textContent=s.logo?'Skift logofil':'Vælg logofil';$('logfjern').hidden=!s.logo;document.querySelector('[data-s=vislogo]').disabled=!s.logo}
+if(s.kommune){$('lognote').textContent=s.logo?'':s.kommune+' Kommune har ingen logofil endnu. Vælg den én gang, så husker browseren den.';$('logvaelg').textContent=s.logo?'Skift logofil':'Vælg logofil';$('logfjern').hidden=!s.logo;document.querySelector('[data-s=vislogo]').disabled=!s.logo;$('flogplads').hidden=!s.logo||!s.vislogo}
 $('tip').textContent=pensel?'Klik på dem, der '+STEMMER[pensel][3]+'. Klik på knappen igen for at slippe.':flere?'Klik på flere medlemmer, og ret dem samlet.':'Klik på et medlem for at rette. '+(s.visning==='pladser'?'':'De små grå numre kommer ikke med i den færdige grafik.');hurtigSvar()}
 let hist=[],pos=-1,zt=0;
 function commit(){clearTimeout(zt);let j=JSON.stringify(s);try{localStorage.setItem(LAGER,j)}catch{}if(j!==hist[pos]){hist=hist.slice(Math.max(0,pos-98),pos+1);hist.push(j);pos=hist.length-1}knapper()}
