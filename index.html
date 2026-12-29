@@ -90,7 +90,7 @@ S, SF = Imod
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.9',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.10',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -197,7 +197,7 @@ if(kant){let b=r*.2;return cirkel(x,y,r-b/2,'none',' stroke="'+kant+'" stroke-wi
 return fyld==='#E5E7EB'?cirkel(x,y,r-.6,fyld,' stroke="#8f8a85" stroke-width="1.2"'):cirkel(x,y,r,fyld)}
 const INDHOLD={afstemning:'symbol',partier:'fork',begge:'fork',pladser:'nr'};
 /* medNr bruges kun i værktøjet. Læseren får navn eller parti og stemme, men ikke pladsnummeret */
-const beskriv=(id,nr,medNr)=>{let q=pl(id),p=parti(q.p),n=q.n&&(s.visnavne||medNr)?q.n+(p?' ('+p.fork+')':''):p?p.navn+' ('+p.fork+')':'',u=[medNr&&'Plads '+nr,n];if((s.visning==='afstemning'||s.visning==='begge')&&!s.kuntal)u.push(STEMMER[stemme(id)][3]);let t=u.filter(Boolean).join(', ');return t&&t[0].toUpperCase()+t.slice(1)};
+const beskriv=(id,nr,medNr)=>{let q=pl(id),p=parti(q.p),n=q.n&&(s.visnavne||medNr)?q.n+(p?' ('+p.fork+')':''):p?p.navn+' ('+p.fork+')':'',st=(s.visning==='afstemning'||s.visning==='begge')&&!s.kuntal?STEMMER[stemme(id)][3]:'',u=[medNr&&'Plads '+nr,...(stemme(id)==='ukendt'?[n,st]:[[n,st].filter(Boolean).join(' ')])],t=u.filter(Boolean).join(', ');return t&&t[0].toUpperCase()+t.slice(1)};
 const VISNINGER={afstemning:'Afstemning',partier:'Partier',begge:'Begge',pladser:'Pladser'},UKENDTHVEM='Referatet oplyser ikke, hvem der stemte hvad';
 /* edit tegner numre og markering, som kun ses i værktøjet. laeser giver cirklerne oplysninger til den interaktive udgave */
 function tegnAlt(fo=form(),edit=false,laeser=false){

@@ -136,6 +136,8 @@ with sync_playwright() as p:
     for e in ['svg','html','pdf']: assert NAVN.encode() not in gem(e,'uden.'+e)
     J("s.visnavne=true"); assert J(alt).count(NAVN)>=4; J("s.visnavne=false;s.laeser=Object.keys(VISNINGER);sync();commit()")
     assert not re.search(r'(<title>|data-l=")[^<"]*[Pp]lads',J(alt+"+(s.visnavne=true,"+alt+")")); J('s.visnavne=false')
+    # teksten ved musen er en sætning uden komma
+    assert J("()=>{let S=structuredClone(s),ud=[];s.visning='afstemning';s.visnavne=true;for(let k of Object.keys(STEMMER)){s.pladser.H1={p:s.partier[0].id,n:'Test Person',s:k==='ukendt'?'':k};ud.push(beskriv('H1',2))}s.visnavne=false;ud.push(beskriv('H1',2));s.pladser.H1.s='for';ud.push(beskriv('H1',2),beskriv('H1',2,true));Object.assign(s,S);return ud}")==['Test Person (S) stemte for','Test Person (S) stemte imod','Test Person (S) undlod at stemme','Test Person (S) var fraværende','Test Person (S) var inhabil','Test Person (S) deltog ikke i afstemningen','Test Person (S), stemme ikke registreret','Socialdemokratiet (S), stemme ikke registreret','Socialdemokratiet (S) stemte for','Plads 2, Test Person (S) stemte for']
     # eksport
     for v in ['afstemning','begge']:
         g.click(f'button[data-v={v}]')
