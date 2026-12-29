@@ -88,7 +88,7 @@ S, SF = Imod
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.2',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.3',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -237,7 +237,7 @@ if(liste.length&&liste.every(a=>a.k&&a.x!=null)){plads=[];liste.forEach((a,i)=>p
 for(let[i,a]of liste.entries()){let b=br(a);if(plads)x=plads[i];else if(x>m&&x+b>w-m){x=m;y+=l}
 ud+='<g data-f="'+esc(a.k||a.p?.id||a.id||'')+'">'+(kant?cirkel(x+r,y,r-r*.2,'none',' stroke="'+a.f+'" stroke-width="'+(r*.4).toFixed(1)+'"'):skive(x+r,y,r,a.f)+(a.k?symbol(a.k,x+r,y,r*.9,paa(a.f)):''))+txt(x+r*2+6,y+fz*.355,a.navn,fz,400,SORT)+txt(x+r*2+6+width(a.navn+' ',fz)+1,y+fz*.355,''+a.n,fz,700,SORT)+'</g>';x+=b+gab}y+=r};
 let under2=o=>{y+=fz*.8;ud+=txt(m,y,o,fz-3,400,GRAA);y+=9};
-if(s.forklar){if(vis==='afstemning')raekker(sr);else if(vis==='partier'){if(visP)raekker(pr)}else if(vis==='begge'){let o=s.omvendt&&!s.kuntal,a=()=>raekker(sr,o),b=()=>raekker(pr,!o&&!s.kuntal);if(visP)under2(s.kuntal?'Stemmer':'Midten af cirklen: '+(s.omvendt?'parti':'stemme'));if(!visP){raekker(sr);y+=6;under2(s.kuntal?'Cirklernes farve: parti':s.omvendt?'Midten af cirklen: parti. Kanten: stemme':'Midten af cirklen: stemme. Kanten: parti');y-=9}else{(o?b:a)();y+=12;under2(s.kuntal?'Cirklernes farve: parti':'Kanten af cirklen: '+(s.omvendt?'stemme':'parti'));(o?a:b)()}}}
+if(s.forklar){if(vis==='afstemning')raekker(sr);else if(vis==='partier'){if(visP)raekker(pr)}else if(vis==='begge'){let o=s.omvendt&&!s.kuntal,a=()=>raekker(sr,o),b=()=>raekker(pr,!o&&!s.kuntal);if(!visP)raekker(sr);else{(o?b:a)();y+=12;(o?a:b)()}}}
 if(s.kuntal&&afst){y+=6;under2(UKENDTHVEM);y-=9}
 /* Kilde og kredit. På samme linje, hvis der er plads */
 let ki=s.kilde.trim(),kr=s.kredit.trim();if(ki||kr){y+=kz*2.9;if(ki&&kr&&width(ki,kz)+width(kr,kz)+24>B){for(let l of linjer(ki,B,kz)){ud+=txt(m,y,l,kz,400,GRAA);y+=kz*1.4}ud+=txt(m,y,kr,kz,400,GRAA)}

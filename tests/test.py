@@ -78,6 +78,8 @@ with sync_playwright() as p:
     ny(); fyld('1-17 = Imod\n18-31 = For'); assert J(F,'bred')=='for,imod'
     ny(); fyld('1,3,5,7,9,11,13,15,18,20,22,24,26,28,30 = For\n2,4,6,8,10,12,14,16,17,19,21,23,25,27,29,31 = Imod'); assert J(F,'bred')=='for,imod'
     g.click('#eks'); assert J(F,'bred')=='imod,undlod,fravaer,for'; g.screenshot(path=O+'bjaelke.png')
+    for v in ('false','true'): assert 'af cirklen' not in J("v=>{s.visning='begge';s.partiforklar=v==='true';return tegnAlt('bred').t+tegnAlt('smal').t}",v)
+    J("s.partiforklar=false"); g.click('button[data-v=begge]'); g.locator('#paper').screenshot(path=O+'begge-uden.png')
     # ulige antal og mødetyper
     ny(); g.fill('#antal','30'); g.keyboard.press('Enter'); g.wait_for_timeout(100); assert J("s.antal")==31 and g.input_value('#antal')=='31' and '29 eller 31' in g.inner_text('#msg')
     g.fill('#antal','60'); g.keyboard.press('Enter'); assert J("s.antal")==59; g.click('#plus'); assert J("s.antal")==59; g.fill('#antal','3'); g.keyboard.press('Enter'); g.click('#minus'); assert J("s.antal")==3
