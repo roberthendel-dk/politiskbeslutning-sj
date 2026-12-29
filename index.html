@@ -39,13 +39,14 @@ input[type=color]{width:34px!important;height:30px;padding:2px;margin:0!importan
 <main><aside>
 <label>Forsamling<select id="fors"></select></label>
 <div class="rk"><button id="forsgem">Gem som forsamling</button><button id="forsslet">Slet</button></div>
+<label>Møde<select id="type"></select></label>
 <label>Kommune<select id="kommune"></select></label>
 <div id="komdel" hidden><div class="fl"><label><input data-s="vislogo" type="checkbox"> Vis logo</label><label><input data-s="visnavn" type="checkbox"> Vis kommunens navn</label></div>
 <p class="note" id="lognote" style="margin:0 0 8px"></p><div class="rk" style="margin-top:0"><button id="logvaelg"></button><button id="logfjern">Fjern logofil</button><input id="logfil" type="file" accept=".svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg" hidden></div></div>
 <label>Overskrift<input data-s="title" maxlength="90" placeholder="Fx: Sådan stemte byrådet"></label>
 <label>Forklaring<input data-s="legend" maxlength="200" placeholder="Valgfri linje under overskriften"></label>
 <div class="lab" role="group" aria-label="Visning">Visning<div class="to" id="vis"></div></div>
-<div class="lab"><label for="antal" style="margin:0">Antal medlemmer</label><div class="antal"><button id="minus" aria-label="Et medlem mindre">−</button><input id="antal" type="number" min="3" max="60" inputmode="numeric"><button id="plus" aria-label="Et medlem mere">+</button></div></div>
+<div class="lab"><label for="antal" style="margin:0">Antal medlemmer</label><div class="antal"><button id="minus" aria-label="To medlemmer mindre">−</button><input id="antal" type="number" min="3" max="59" step="2" inputmode="numeric"><button id="plus" aria-label="To medlemmer mere">+</button></div></div>
 <div id="hurtigdel"><label>Hurtig udfyldning<textarea id="hurtig" spellcheck="false" placeholder="1 = K
 2-9, 12 = S
 1-17 = For
@@ -62,7 +63,6 @@ S, SF = Imod
 <label>Form<select data-s="form"><option value="cirkel">Cirkel</option><option value="oval">Oval</option><option value="halvcirkel">Halvcirkel</option><option value="hestesko">Hestesko</option></select></label>
 <label><input id="formand" type="checkbox"> Særskilt plads til formanden</label>
 <label id="ftitel">Titel på formanden<input data-s="titel" maxlength="30" placeholder="Tomt felt: vises ikke"></label>
-<label id="fekstra">Den overskydende plads er<select id="ekstra"><option value="H">I højre side</option><option value="V">I venstre side</option></select></label>
 <div class="lab" role="group" aria-label="Nummerering">Nummerering<div class="to"><button data-r="med">↻ Med uret</button><button data-r="mod">↺ Mod uret</button></div></div></details>
 <details><summary>Udseende</summary>
 <label>I cirklerne<select data-s="ind"><option value="auto">Følger visningen</option><option value="symbol">Symbol for stemmen</option><option value="fork">Partiets forkortelse</option><option value="nr">Pladsnummer</option><option value="initialer">Initialer</option><option value="intet">Intet</option></select></label>
@@ -88,7 +88,7 @@ S, SF = Imod
 <script>
 'use strict';
 /* Versionsnummer og standardkredit rettes her */
-const VERSION='1.0',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
+const VERSION='1.1',KREDIT='Grafik: Robert Hendel',FONT='Helvetica,Arial,sans-serif',MINP=3,MAXP=60;
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 /* Markerede pladser. Findes kun i værktøjet og gemmes aldrig */
@@ -115,11 +115,15 @@ const paa=h=>{let l=lum(h);return (l+.05)/.05>=1.05/(l+.05)?'#000000':'#ffffff'}
    Logoerne følger ikke med, for de er beskyttet. Redaktionen vælger selv filen, og den gemmes kun i browseren og projektfilen */
 const KOMMUNER=['Næstved','Faxe','Vordingborg','Slagelse','Sorø'];
 
+/* ---------- Møder ----------
+   Formanden sidder altid øverst i midten. I byrådet og Økonomiudvalget er det borgmesteren. Tallet er et udgangspunkt, når salen er tom */
+const MOEDER={byraad:['Byråd','Borgmester',31],oekonomi:['Økonomiudvalg','Borgmester',7],udvalg:['Andet udvalg','Formand',7]};
+
 /* ---------- Tilstand ----------
    En plads hedder efter sin fysiske placering: F er formanden (eller den øverste), H1 er den første til højre
    regnet fra toppen, V1 den første til venstre. Navn, parti og stemme hænger på det, aldrig på pladsnummeret. */
 const nytId=()=>'pa-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const init=()=>({v:1,id:nytId(),kommune:'',logo:null,vislogo:true,visnavn:true,title:'',legend:'',visning:'partier',antal:31,form:'cirkel',formand:true,titel:'Borgmester',ekstra:'H',retning:'med',pladser:{},partier:structuredClone(PARTIER),bg:'#fcf9f4',ind:'auto',omvendt:false,forklar:true,partiforklar:false,fuldenavne:false,bjaelke:true,midt:'auto',resultat:'auto',egen:'',kuntal:false,tal:{},visnavne:false,laeser:['afstemning','partier'],kilde:'',kredit:KREDIT});
+const init=()=>({v:1,id:nytId(),kommune:'',logo:null,vislogo:true,visnavn:true,type:'byraad',title:'',legend:'',visning:'partier',antal:31,form:'cirkel',formand:true,titel:'Borgmester',ekstra:'H',retning:'med',pladser:{},partier:structuredClone(PARTIER),bg:'#fcf9f4',ind:'auto',omvendt:false,forklar:true,partiforklar:false,fuldenavne:false,bjaelke:true,midt:'auto',resultat:'auto',egen:'',kuntal:false,tal:{},visnavne:false,laeser:['afstemning','partier'],kilde:'',kredit:KREDIT});
 let s=init();
 const parti=id=>s.partier.find(p=>p.id===id),pl=id=>s.pladser[id]||{};
 
@@ -336,9 +340,12 @@ let ok=await spørg('Vælg, hvem der skal ud','<p>'+(k===1?'En plads med oplysni
 if(!ok)return sync();$('spi').querySelectorAll(':checked').forEach(e=>ud.add(e.value));
 let fri=[...ud].filter(i=>!tabt.includes(i));tabt.filter(i=>!ud.has(i)).forEach((i,j)=>flyt.set(i,fri[j]))}
 commit();let p={};for(let i of foer)if(har(i)&&!ud.has(i))p[flyt.get(i)||i]=pl(i);s.pladser=p;Object.assign(s,ny);ryd();sync();commit();if(flyt.size)besked(flyt.size+(flyt.size===1?' medlem har':' medlemmer har')+' fået en ny plads.')}
-const sætAntal=n=>{n=clamp(Math.round(+n)||s.antal,MINP,MAXP);n===s.antal?sync():opstil({antal:n})};
-$('minus').onclick=()=>sætAntal(s.antal-1);$('plus').onclick=()=>sætAntal(s.antal+1);$('antal').onchange=e=>sætAntal(e.target.value);
-$('formand').onchange=e=>opstil({formand:e.target.checked});$('ekstra').onchange=e=>opstil({ekstra:e.target.value});
+/* Salen har altid et ulige antal. Et lige tal afvises, så appen ikke gætter på, om der er én for meget eller én for lidt */
+const sætAntal=n=>{n=clamp(Math.round(+n)||s.antal,MINP,MAXP-1);if(n===s.antal)return sync();if(n%2===0){sync();return besked('Antallet skal være ulige inklusive '+(s.type==='udvalg'?'formanden':'borgmesteren')+'. Skriv '+(n-1)+' eller '+(n+1)+'.')}besked();opstil({antal:n})};
+$('minus').onclick=()=>sætAntal(s.antal-(s.antal%2?2:1));$('plus').onclick=()=>sætAntal(s.antal+(s.antal%2?2:1));
+$('type').innerHTML=Object.entries(MOEDER).map(([k,m])=>'<option value="'+k+'">'+m[0]+'</option>').join('');
+$('type').onchange=e=>{let k=e.target.value,[,titel,antal]=MOEDER[k];commit();s.type=k;s.titel=titel;s.formand=true;if(!Object.keys(rens(s.pladser)).length)s.antal=antal;ryd();færdig()};$('antal').onchange=e=>sætAntal(e.target.value);
+$('formand').onchange=e=>opstil({formand:e.target.checked});
 
 /* ---------- Kommune og logo ---------- */
 const LAGER='politiske-afstemninger',hent=k=>{try{return JSON.parse(localStorage.getItem(LAGER+k))}catch{return null}},læg=(k,v)=>{try{localStorage.setItem(LAGER+k,JSON.stringify(v));return true}catch{return false}};
@@ -360,12 +367,12 @@ $('logfjern').onclick=()=>{commit();let l=logoer();delete l[s.kommune];læg('-lo
 async function pixels(u){let i=await billedeAf(u),k=Math.min(1,960/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');let w=c.width=Math.max(1,Math.round(i.naturalWidth*k)),h=c.height=Math.max(1,Math.round(i.naturalHeight*k)),x=c.getContext('2d');x.drawImage(i,0,0,w,h);let d=x.getImageData(0,0,w,h).data,rgb=new Uint8Array(w*h*3),alfa=new Uint8Array(w*h);for(let j=0;j<w*h;j++){rgb.set(d.subarray(4*j,4*j+3),3*j);alfa[j]=d[4*j+3]}return{w,h,rgb,alfa}}
 
 /* ---------- Forsamlinger. Antal, opstilling, partier og navne, men hverken stemmer eller tekster ---------- */
-const FELTER=['antal','form','formand','titel','ekstra','retning','kommune','partier'];
+const FELTER=['type','antal','form','formand','titel','ekstra','retning','kommune','partier'];
 const forsamlinger=()=>{let f=hent('-forsamlinger');return f&&typeof f==='object'?f:{}};
 function forsListe(v=''){let f=Object.keys(forsamlinger()).sort((a,b)=>a.localeCompare(b,'da'));$('fors').innerHTML='<option value="">'+(f.length?'Vælg en gemt forsamling':'Ingen gemt endnu')+'</option>'+f.map(n=>'<option>'+esc(n)+'</option>').join('');$('fors').value=v;$('forsslet').disabled=!$('fors').value}
 $('fors').onchange=e=>{let n=e.target.value,f=forsamlinger()[n];$('forsslet').disabled=!n;if(!f)return;let r=tjek({...init(),...f,v:1});if(!r)return besked('Forsamlingen kan ikke læses.');commit();
 for(let k of FELTER)s[k]=r[k];s.pladser=r.pladser;s.kuntal=false;s.tal={};s.logo=s.kommune?logoOk(logoer()[s.kommune]):null;s.id=nytId();ryd();besked(n+' er hentet uden stemmer. Overskrift og kilde er ikke ændret.');sync();commit()};
-$('forsgem').onclick=async()=>{let f=forsamlinger(),forslag=$('fors').value||(s.kommune?s.kommune+' Byråd':'');
+$('forsgem').onclick=async()=>{let f=forsamlinger(),forslag=$('fors').value||(s.kommune?s.kommune+' '+(s.type==='udvalg'?'':MOEDER[s.type][0]):'');
 if(!await spørg('Gem som forsamling','<p>Gemmer antal, opstilling, partier og navne i denne browser. Stemmer og tekster gemmes ikke med.</p><label>Navn<input id="fnavn" maxlength="60" value="'+esc(forslag)+'"></label><p id="ffindes"></p>','Gem',()=>{let t=()=>{let n=$('fnavn').value.trim();$('spja').disabled=!n;$('ffindes').textContent=Object.hasOwn(f,n)?'Erstatter den gemte forsamling med samme navn. Grafikker, du har lavet, ændres ikke.':''};$('fnavn').oninput=t;$('fnavn').onkeydown=e=>{if(e.key==='Enter'&&!$('spja').disabled)$('spja').click()};t()}))return;
 let n=$('fnavn').value.trim(),d=Object.fromEntries(FELTER.map(k=>[k,s[k]]));d.pladser=rens(Object.fromEntries(Object.entries(s.pladser).map(([k,q])=>[k,{p:q.p,n:q.n}])));f[n]=d;besked(læg('-forsamlinger',f)?n+' er gemt. Brug "Gem projekt", hvis du vil have en sikkerhedskopi.':'Browseren har ikke plads. Brug "Gem projekt" i stedet.');forsListe(n)};
 $('forsslet').onclick=async()=>{let n=$('fors').value,f=forsamlinger();if(!n||!await spørg('Slet '+n+'?','<p>Forsamlingen fjernes fra browseren og kan ikke hentes igen. Grafikken, du arbejder med, ændres ikke.</p>','Slet'))return;delete f[n];læg('-forsamlinger',f);forsListe()};
@@ -407,14 +414,14 @@ let t=taelStemmer(),P=taelPartier(),m=P.reduce((a,[,n])=>a+n,0),sum=Object.keys(
 if(s.kuntal)st.push(sum===s.antal?'Stemmetallene passer med '+s.antal+' medlemmer':'Stemmetallene giver '+sum+', men der er '+s.antal+' medlemmer');else if(sum)st.push(t.ukendt?t.ukendt+(t.ukendt===1?' stemme mangler':' stemmer mangler'):'Alle stemmer er registreret');$('status').textContent=st.join(' · ');
 for(let[sel,v]of[['v',s.visning],['r',s.retning],['pen',pensel]])document.querySelectorAll('[data-'+sel+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[sel]===v));$('flere').setAttribute('aria-pressed',flere);
 let n=t.for-t.imod,skaev=s.resultat==='vedtaget'&&n<=0||s.resultat==='forkastet'&&n>0;skaev=skaev&&t.for+t.imod>0;$('resnote').className='note'+(skaev?' adv':'');$('resnote').textContent=skaev?'Passer ikke med tallene: '+t.for+' for og '+t.imod+' imod. Grafikken følger dit valg.':s.resultat==='auto'?'Simpelt flertal. Vælg selv, hvis referatet siger noget andet.':'';
-$('fegen').hidden=s.resultat!=='egen';$('tal').hidden=!s.kuntal;$('genveje').hidden=$('pensel').hidden=s.kuntal;$('komdel').hidden=!s.kommune;$('ftitel').hidden=!s.formand;$('fekstra').hidden=(s.antal-(s.formand||s.antal%2?1:0))%2===0;$('fomvendt').hidden=s.visning!=='begge'||s.kuntal;
+$('fegen').hidden=s.resultat!=='egen';$('tal').hidden=!s.kuntal;$('genveje').hidden=$('pensel').hidden=s.kuntal;$('komdel').hidden=!s.kommune;$('ftitel').hidden=!s.formand;$('fomvendt').hidden=s.visning!=='begge'||s.kuntal;
 if(s.kommune){$('lognote').textContent=s.logo?'':s.kommune+' Kommune har ingen logofil endnu. Vælg den én gang, så husker browseren den.';$('logvaelg').textContent=s.logo?'Skift logofil':'Vælg logofil';$('logfjern').hidden=!s.logo;document.querySelector('[data-s=vislogo]').disabled=!s.logo}
 $('tip').textContent=pensel?'Klik på dem, der '+STEMMER[pensel][3]+'. Klik på knappen igen for at slippe.':flere?'Klik på flere medlemmer, og ret dem samlet.':'Klik på et medlem for at rette. '+(s.visning==='pladser'?'':'De små grå numre kommer ikke med i den færdige grafik.');hurtigSvar()}
 let hist=[],pos=-1,zt=0;
 function commit(){clearTimeout(zt);let j=JSON.stringify(s);try{localStorage.setItem(LAGER,j)}catch{}if(j!==hist[pos]){hist=hist.slice(Math.max(0,pos-98),pos+1);hist.push(j);pos=hist.length-1}knapper()}
 const knapper=()=>{$('undo').disabled=pos<1;$('redo').disabled=pos>=hist.length-1},commitSnart=()=>{clearTimeout(zt);zt=setTimeout(commit,450)};
 function sync(){document.querySelectorAll('[data-s]').forEach(e=>{if(e.matches('aside *'))e[e.type==='checkbox'?'checked':'value']=s[e.dataset.s]});document.querySelectorAll('[data-t]').forEach(e=>e.value=s.tal[e.dataset.t]||'');document.querySelectorAll('[data-l]').forEach(e=>{if(e.matches('#laeser *'))e.checked=s.laeser.includes(e.dataset.l)});
-$('antal').value=s.antal;$('formand').checked=s.formand;$('ekstra').value=s.ekstra;$('kommune').value=s.kommune;partiListe();show()}
+$('antal').value=s.antal;$('formand').checked=s.formand;$('kommune').value=s.kommune;$('type').value=s.type;partiListe();show()}
 function færdig(){sync();commit()}
 function hop(n){commit();if(!hist[pos+n])return;pos+=n;s=JSON.parse(hist[pos]);ryd();try{localStorage.setItem(LAGER,hist[pos])}catch{}knapper();sync()}
 $('undo').onclick=()=>hop(-1);$('redo').onclick=()=>hop(1);addEventListener('pagehide',commit);matchMedia('(max-width:730px)').addEventListener('change',()=>{ryd();show()});
@@ -499,7 +506,7 @@ document.querySelectorAll('[data-gem]').forEach(b=>b.onclick=async()=>{b.disable
 function tjek(d){if(!d||d.v!==1||!d.pladser||typeof d.pladser!=='object'||!Array.isArray(d.partier))return null;let r=init(),t=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 for(let[k,n]of[['title',90],['legend',200],['egen',60],['titel',30],['kilde',90],['kredit',40]])r[k]=t(d[k],n);
 document.querySelectorAll('select[data-s]').forEach(e=>{let k=e.dataset.s;if([...e.options].some(o=>o.value===d[k]))r[k]=d[k]});for(let k in r)if(typeof r[k]==='boolean'&&typeof d[k]==='boolean')r[k]=d[k];
-if(/^pa-[a-z0-9]{6,30}$/.test(d.id))r.id=d.id;if(Object.hasOwn(VISNINGER,d.visning))r.visning=d.visning;if(d.retning==='mod')r.retning='mod';if(d.ekstra==='V')r.ekstra='V';if(KOMMUNER.includes(d.kommune))r.kommune=d.kommune;r.logo=r.kommune?logoOk(d.logo):null;
+if(/^pa-[a-z0-9]{6,30}$/.test(d.id))r.id=d.id;if(Object.hasOwn(VISNINGER,d.visning))r.visning=d.visning;if(Object.hasOwn(MOEDER,d.type))r.type=d.type;if(d.retning==='mod')r.retning='mod';if(d.ekstra==='V')r.ekstra='V';if(KOMMUNER.includes(d.kommune))r.kommune=d.kommune;r.logo=r.kommune?logoOk(d.logo):null;
 if(Number.isInteger(d.antal))r.antal=clamp(d.antal,MINP,MAXP);if(Array.isArray(d.laeser))r.laeser=Object.keys(VISNINGER).filter(k=>d.laeser.includes(k));
 if(d.tal&&typeof d.tal==='object')for(let k in STEMMER)if(k!=='ukendt'&&d.tal[k]>0)r.tal[k]=clamp(Math.round(+d.tal[k]),0,MAXP);
 let P=d.partier.slice(0,60).filter(p=>p&&/^[\wæøåÆØÅ-]{1,60}$/.test(p.id)&&t(p.navn,60)&&t(p.fork,6)&&/^#[0-9a-f]{6}$/i.test(p.farve)).map(p=>({id:p.id,navn:t(p.navn,60),bogstav:t(p.bogstav,2),fork:t(p.fork,6),farve:p.farve}));if(!P.length||new Set(P.map(p=>p.id)).size!==P.length||new Set(P.map(p=>små(p.fork))).size!==P.length)return null;r.partier=P;

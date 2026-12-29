@@ -70,7 +70,14 @@ with sync_playwright() as p:
     g.click('#eks'); g.click('#minus'); assert g.is_visible('#sp') and 'M' in g.inner_text('#spi'); g.click('#spnej'); assert J("s.antal")==31 and g.input_value('#antal')=='31'
     g.fill('#antal','29'); g.keyboard.press('Enter'); g.wait_for_timeout(100); g.screenshot(path=O+'antal.png'); k=g.locator('#spi input:checked'); k.first.uncheck(); assert g.is_disabled('#spja'); g.check('#spi input[value=H2]'); g.click('#spja'); g.wait_for_timeout(250)
     assert J("s.antal")==29 and J("Object.keys(s.pladser).length")==29 and antal('p','S')==7; g.click('#undo'); assert J("s.antal")==31 and antal('p','S')==8
-    J("opstil({formand:false})"); assert J("Object.keys(s.pladser).length")==31; g.click('#plus'); g.wait_for_timeout(250); assert J("s.antal")==32
+    J("opstil({formand:false})"); assert J("Object.keys(s.pladser).length")==31; g.click('#plus'); g.wait_for_timeout(250); assert J("s.antal")==33
+    # ulige antal og mødetyper
+    ny(); g.fill('#antal','30'); g.keyboard.press('Enter'); g.wait_for_timeout(100); assert J("s.antal")==31 and g.input_value('#antal')=='31' and '29 eller 31' in g.inner_text('#msg')
+    g.fill('#antal','60'); g.keyboard.press('Enter'); assert J("s.antal")==59; g.click('#plus'); assert J("s.antal")==59; g.fill('#antal','3'); g.keyboard.press('Enter'); g.click('#minus'); assert J("s.antal")==3
+    ny(); g.select_option('#type','udvalg'); x=J("tegnAlt().t"); assert J("s.antal")==7 and '>Formand</text>' in x and 'Borgmester' not in x; g.screenshot(path=O+'udvalg.png')
+    g.select_option('#type','oekonomi'); assert J("s.antal")==7 and '>Borgmester</text>' in J("tegnAlt().t"); g.select_option('#type','byraad'); assert J("s.antal")==31
+    fyld('1-31 = S'); g.select_option('#type','udvalg'); assert J("s.antal")==31 and antal('p','S')==31 and J("s.titel")=='Formand'; g.click('#undo'); assert J("s.titel+s.type")=='Borgmesterbyraad'
+    assert J("tjek({...s,type:'udvalg'}).type")=='udvalg' and J("tjek({...s,antal:30,type:undefined}).antal")==30 # ældre projekter med lige antal åbnes uændret
     # kun stemmetal
     g.click('#eks'); g.check('[data-s=kuntal]'); 
     for k,v in {'for':17,'imod':12,'undlod':1,'fravaer':1}.items(): g.fill(f'[data-t={k}]',str(v))
