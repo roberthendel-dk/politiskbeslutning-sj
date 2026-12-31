@@ -38,6 +38,18 @@ Hele appen er én fil, `index.html`, som åbnes i en browser og virker offline. 
 ## Ret enkelte pladser
 Klik på et medlem for at rette navn, parti og stemme. Hold Ctrl/⌘ eller Skift nede, eller tryk "Vælg flere", for at rette flere samlet. Med knapperne over grafikken vælger du en stemme og klikker derefter på dem, der stemte sådan.
 
+## Faner
+Med faner kan én grafik vise, hvordan den samme forsamling stemte i op til otte sager. Faner er valgfri: Uden dem er grafikken som altid.
+
+- Tryk "+ Tilføj fane" over grafikken. Vælg en ny sag med de samme medlemmer eller en kopi med stemmer. Overskriften flytter op over fanerne.
+- **Hører til fanen:** overskrift, forklaring, visning, stemmer, resultat og kilde.
+- **Fælles for alle faner:** navne, partier, antal, opstilling, kommune og udseende. Skifter et medlem parti mellem to sager, så lav to grafikker.
+- Dobbeltklik på navnet for at omdøbe. ⋯ kan flytte og slette fanen. Læseren ser fanen længst til venstre først.
+- En afstemning uden stemmer kommer ikke med ud. Er kun én fane klar, er der ingen fanelinje.
+- "Prøv fanerne" viser, hvad læseren får. Sletter du den næstsidste fane, er det én almindelig grafik igen.
+- Standardkoden, "tilpasser sig skærmen" og den interaktive har fanerne med. Det samme har "Gem HTML". SVG, PNG og PDF er kun den fane, du ser.
+- Højden er sat efter den højeste fane, så der kan være lidt luft under de andre.
+
 ## Forsamlinger
 "Gem som forsamling" husker antal, opstilling, partier og navne, men ikke stemmer og tekster. Hver grafik har sin egen kopi. Skifter et medlem parti, så ret forsamlingen og gem den igen. Gamle projekter ændrer sig ikke.
 

@@ -167,6 +167,59 @@ with sync_playwright() as p:
         for bred in (300,400,598,602,900):
             open(O+'spalte.html','w').write(f'<!doctype html><meta charset="utf-8"><div id="a" style="width:{bred}px">{k}</div><p id="p">Brødtekst</p>'); h.goto(pathlib.Path(O).resolve().as_uri()+'/spalte.html'); h.wait_for_timeout(80)
             v=h.frames[1].evaluate("()=>{let v=[...document.querySelectorAll('svg')].filter(e=>e.getBoundingClientRect().height)[0];return[v.getAttribute('class'),v.getBoundingClientRect().height-innerHeight]}"); assert v[0]==('pa-smal' if bred<600 else 'pa-bred') and abs(v[1])<2,(form,bred,v)
+    # faner: uden faner er alt som før
+    g.evaluate("()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close())}"); g.click('#eks'); g.select_option('#kommune','Næstved')
+    assert J("s.faner.length")==0 and 'class="pa-faner' not in J("skærm()+interaktiv()") and g.locator('.fane').count()==0 and g.is_hidden('#proev'); uden=J("tegnAlt().t")
+    def menu(knap,valg): g.click(knap); g.click(f'#menu button:has-text("{valg}")')
+    menu('#nyfane','Ny sag'); g.keyboard.type('Skolelukning'); g.keyboard.press('Enter')
+    assert J("s.faner.map(f=>f.navn).join()")=='Sag 1,Skolelukning' and J("s.ftitel")=='Sådan stemte byrådet' and J("[taelStemmer().ukendt,taelPartier().length]")==[31,11]
+    fyld('1-10 = Imod\n11-31 = For'); g.fill('[data-s=title]','Lukning af en opdigtet skole'); g.fill('[data-s=kilde]','Kilde: Opdigtet referat'); g.wait_for_timeout(500)
+    g.click('.fane >> text=Sag 1'); assert J("[taelStemmer().for,taelStemmer().imod,s.title,s.kilde]")==[17,12,'','Kilde: Opdigtede tal']; g.click('.fane >> text=Skolelukning'); assert J("[taelStemmer().for,taelStemmer().imod,s.title]")==[21,10,'Lukning af en opdigtet skole']
+    n=J("hist.length"); g.click('.fane >> text=Sag 1'); assert J("hist.length")==n
+    # navn og parti er fælles, stemmer er ikke
+    J("()=>{commit();pl('H1').n='Fælles Navn';sync();commit()}"); g.click('.fane >> text=Skolelukning'); assert J("pl('H1').n")=='Fælles Navn'
+    # tom fane kommer ikke med, og kun én klar fane giver ingen fanelinje
+    menu('#nyfane','Ny sag'); g.keyboard.press('Escape'); assert J("udgiv().length")==2; g.click('#export'); assert 'Uden stemmer og derfor ikke med: Sag 2' in g.inner_text('#info') and '2 faner' in g.inner_text('#info') and 'Med faner' in g.locator('#format option').first.inner_text(); g.click('#close')
+    fyld('S, V, K = For\nSF, LA, DF, DD, RV, EL, M = Imod'); J("omdøb(s.fane)"); g.keyboard.type('Budget 2027'); g.keyboard.press('Enter'); assert J("s.faner.map(f=>f.navn).join()")=='Sag 1,Skolelukning,Budget 2027'; g.screenshot(path=O+'faner.png')
+    # genindlæsning og projektfil
+    for k in ('g.reload()',"(gem('json','faner.json'),J('()=>{s=init();sync();commit()}'),g.set_input_files('#file',O+'faner.json'),g.wait_for_timeout(200))"):
+        foer=J("[skærm(),JSON.stringify(s)]"); eval(k); assert J("[skærm(),JSON.stringify(s)]")==foer
+    # mindre sal: stemmerne flytter med i alle faner
+    A="()=>s.faner.map(f=>medFane(f,()=>Object.values(taelStemmer()).reduce((a,b)=>a+b,0)+':'+taelStemmer().ukendt)).join()"
+    g.click('#minus'); g.click('#spja'); g.wait_for_timeout(100); assert J("s.antal")==29 and J(A)=='29:0,29:0,29:1',J(A); g.click('#undo'); assert J(A)=='31:0,31:0,31:1'
+    # navne holdes ude af alle faner
+    assert 'Fælles Navn' not in J("skærm()+interaktiv()+fleksIframe('x')"); g.set_input_files('#logfil',O+'logo.png'); g.wait_for_timeout(300)
+    # embed-koder med faner
+    assert J("(skærm().match(/data:image/g)||[]).length")==1 and J("(interaktiv().match(/data:image/g)||[]).length")==2
+    g.click('#export'); F2=[]
+    for i in (2,0,3,1,4): g.select_option('#format',str(i)); F2.append(g.input_value('#code'))
+    g.click('#close'); print('kB med tre faner',[len(k.encode())//1024 for k in F2]); assert all('script' not in k for k in F2[:2]+F2[3:]); assert 'Budget' not in F2[3] or 'pa-faner' not in F2[3]
+    lange=['Lukning af skoler','Budget 2027-2030','Ny lokalplan for havnen']
+    for navne in (None,lange):
+        if navne: J("n=>{s.faner.forEach((f,i)=>f.navn=n[i]);sync();commit()}",navne)
+        kode=J("[fleksIframe('x'),skærm(),(prepare(),$('format').value='3',prepare(),$('code').value)]")
+        for w in (320,375,598,602,760,1000):
+            h.set_viewport_size({'width':w,'height':1500})
+            for i,k in enumerate(kode):
+                open(O+f'fane{i}.html','w').write('<!doctype html><meta charset="utf-8"><body style="margin:0">'+k+'<p>Brødtekst</p>'); h.goto(pathlib.Path(O).resolve().as_uri()+f'/fane{i}.html'); h.wait_for_timeout(120); q=h if i==1 else h.frames[1]
+                kn='.pa-faner button' if i==2 else '.pa-faner label'; assert q.locator(kn).count()==3
+                for nr in (1,2,0):
+                    q.locator(kn).nth(nr).click(); syn=q.evaluate("()=>{let v=[...document.querySelectorAll('svg')].filter(e=>e.getBoundingClientRect().height>200);return[v.length,v[0].outerHTML.includes('Lukning af en opdigtet')]}"); assert syn==[1,nr==1],(w,i,nr,syn)
+                    m=q.evaluate("[document.documentElement.scrollWidth,innerWidth,document.documentElement.scrollHeight,innerHeight]"); assert m[0]<=m[1] and (i==1 or m[2]<=m[3]+1),(navne,w,i,nr,m)
+                    if i==0:
+                        luft=q.evaluate("()=>innerHeight-Math.max(...[...document.querySelectorAll('section svg')].map(e=>e.getBoundingClientRect().bottom))"); lufter=[luft] if nr==1 else lufter+[luft]; assert nr or min(lufter)<8,(w,lufter)  # højden passer til den højeste fane
+                    if w in(375,760) and nr==1: h.screenshot(path=O+f'fane{i}-{w}.png')
+                if i==2: q.click('.vi button:has-text("Partier")'); q.locator(kn).nth(1).click(); assert q.get_attribute('.vi button:has-text("Partier")','aria-pressed')=='true' and q.locator('.v:not([hidden])').count()==1; 
+    # tastatur i standardkoden
+    h.goto(pathlib.Path(O).resolve().as_uri()+'/fane0.html'); q=h.frames[1]; q.focus('input:checked'); h.keyboard.press('ArrowRight'); assert q.evaluate("[...document.querySelectorAll('input')].findIndex(e=>e.checked)")==1
+    g.click('#proev'); g.click('#mobilramme label >> nth=1'); g.screenshot(path=O+'proev.png'); g.click('#mobilluk'); g.click('#mobilvis'); g.screenshot(path=O+'proev-mobil.png'); g.click('#mobilluk')
+    # flyt, kopi og slet. Til sidst er det én grafik igen
+    g.click('.fane >> nth=0'); g.wait_for_timeout(500); menu('.mere3','Flyt til højre'); assert J("s.faner.findIndex(f=>f.id===s.fane)")==1; menu('.mere3','Flyt til venstre'); menu('#nyfane','Kopi'); g.keyboard.press('Escape'); assert J("[s.faner.length,taelStemmer().for]")==[4,17]
+    for i in range(3): g.click('.fane >> nth=1'); g.wait_for_timeout(500); menu('.mere3','Slet fanen')
+    assert J("[s.faner.length,s.title,s.ftitel,taelStemmer().for]")==[0,'Sådan stemte byrådet','',17] and g.is_hidden('#fftitel'); g.click('#undo'); assert J("s.faner.length")==2
+    while J("s.faner.length")<8: J("nyFane(true)"); g.keyboard.press('Escape')
+    assert g.locator('#nyfane').count()==0; g.click('#reset'); assert J("s.faner.length")==0
+    assert J("tjek({...init(),title:'',ftitel:'A',faner:[{id:'x',navn:'b',d:{}}]}).title")=='A' and J("tjek({...init(),faner:[{navn:'<b>',d:null},{navn:'c',d:{title:4,st:{H1:'for',Z9:'for',H2:'hop'},tal:{for:-4},visning:'x'}}]}).faner[1].d.st")=={'H1':'for'}
     # ingen beskåret eller overlappende tekst i cirklerne og midten
     assert J("""()=>{let bad=[],d=document.createElement('div');document.body.append(d);for(let fo of['smal','bred'])for(let form of Object.keys(KURVE))for(let a of[3,5,7,8,15,21,30,31,41,55,60])for(let v of Object.keys(VISNINGER)){let S=structuredClone(s);s.antal=a;s.form=form;s.visning=v;s.pladser=Object.fromEntries(pladsliste().map((i,j)=>[i,{p:s.partier[j%s.partier.length].id,s:j%2?'for':'imod'}]));s.title='Speciallægepraksisplanlægningsstabiliseringsperiode i byrådet igen';d.style.width=FORM[fo].w+'px';d.innerHTML=tegnAlt(fo).t;let w=FORM[fo].w,H=+d.firstChild.getAttribute('viewBox').split(' ')[3];
     for(let e of d.querySelectorAll('text')){let b=e.getBBox();if(b.x<8||b.x+b.width>w-8||b.y+b.height>H)bad.push([fo,form,a,v,e.textContent])}
